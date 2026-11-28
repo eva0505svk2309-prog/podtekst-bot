@@ -2431,6 +2431,13 @@ async function buyContestTickets(){
 var SHARE_URL="";
 /* Рефкод приходит с сервера (/api/build), дефолт — без реферала. */
 var MIRA_REF_URL="https://t.me/mira";
+/* Рефкод приходит с сервера: /api/build -> mira_url. */
+function applyMiraUrl(u){ if(u&&/^https:\/\/t\.me\/mira/.test(u)) MIRA_REF_URL=u; }
+try{
+  fetch("/api/build").then(function(r){return r.json();}).then(function(j){
+    applyMiraUrl(j&&j.mira_url);
+  }).catch(function(){});
+}catch(e){}
 async function loadReferral(){
  var j=await api2("/api/referral",{});
  if(!j||!j.ok)return;
