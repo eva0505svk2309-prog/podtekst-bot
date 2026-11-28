@@ -5857,6 +5857,10 @@ def build_app(include_webhook=False):
             "wallet": TON_WALLET,
             "goal_base": M3_BASE_GOAL,
             "goal_growth": M3_GOAL_GROWTH,
+            # Ссылка на Mira с рефкодом владельца. Фронт не хранит рефкодов
+            # в коде: он берёт их отсюда, поэтому смена рефкода = переменная
+            # на сервере, без релиза.
+            "mira_url": MIRA_URL,
         })
     app.router.add_get("/api/build", api_build)
     app.router.add_get("/api/terms", api_terms)
