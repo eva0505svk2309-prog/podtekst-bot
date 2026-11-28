@@ -96,6 +96,11 @@ CHAT_ID    = os.environ.get("CHANNEL_CHAT_ID", "-1004469511755")
 # по умолчанию, и Python вычисляет их в момент определения функции.
 DAY_TZ_OFFSET = 3
 
+# Telegram ограничивает start_param / startapp 64 символами (A-Za-z0-9_-).
+# Резать метку источника короче нельзя: длинные рефкоды Telegram-партнёрки
+# молча ломались, и статистика по каналам считалась по разным ключам.
+SRC_MAX_LEN = 64
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 logging.getLogger("aiogram").setLevel(logging.WARNING)
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
@@ -954,7 +959,7 @@ async def start(message: types.Message):
     # чтобы статистика по каналам считалась (init_data её не содержит).
     src_code = ""
     if payload.startswith("ch_"):
-        src_code = payload[:40]
+        src_code = payload[:SRC_MAX_LEN]
         try:
             d = load_store(); acc = acc_of(d, message.from_user.id)
             acc["pending_src"] = src_code
@@ -1805,9 +1810,9 @@ def track_source(parts, body_source=""):
         if raw.startswith("duel_"):
             return "direct"
         if raw.startswith("ch_"):
-            src = raw[:40]
+            src = raw[:SRC_MAX_LEN]
         elif raw:
-            src = raw[:24]
+            src = raw[:SRC_MAX_LEN]
     return src or "direct"
 
 
@@ -3184,7 +3189,7 @@ async def api_promo_click(request):
     d.setdefault("_promo", {"clicks": 0, "claims": 0})
     d["_promo"]["clicks"] = int(d["_promo"].get("clicks", 0)) + 1
     try:
-        src = str(body.get("source", "profile"))[:24]
+        src = str(body.get("source", "profile"))[:SRC_MAX_LEN]
     except Exception:
         src = "profile"
     bs = d["_promo"].setdefault("by_source", {})
@@ -3240,7 +3245,7 @@ async def api_mira_hint(request):
     d = load_store(); acc = acc_of(d, uid)
     promo = acc.setdefault("promo", {})
     d.setdefault("_promo", {"clicks": 0, "claims": 0, "by_source": {}})
-    src = str(body.get("source", "quiz"))[:24]
+    src = str(body.get("source") or "quiz")[:SRC_MAX_LEN]
     bs = d["_promo"].setdefault("by_source", {})
     bs[src] = int(bs.get(src, 0)) + 1
     save_store(d)
@@ -3497,7 +3502,7 @@ async def api_promo_return(request):
     p.setdefault("by_source", {})
     p.setdefault("returns", 0)
     try:
-        src = str(body.get("source") or "mira")[:24]
+        src = str(body.get("source") or "mira")[:SRC_MAX_LEN]
     except Exception:
         src = "mira"
     p["returns"] = int(p.get("returns", 0)) + 1
