@@ -894,7 +894,7 @@ var LOC=(function(){
       }
       if(path==="/api/ads/serve"){
         /* Локально показываем карточку Mira — это рабочая рефералка. */
-        return Promise.resolve({ok:true,ad:{id:"mira",title:"Mira — ИИ, который тебя понимает",text:"Подключи Mira и получи +50 🪙",url:(typeof MIRA_REF_URL!=="undefined"?MIRA_REF_URL:"https://t.me/mira"),img:"house-ad.jpg"}});
+        return Promise.resolve({ok:true,ad:{id:"mira",title:"Mira — ИИ, который тебя понимает",text:"Подключи Mira и получи +50 🪙",url:(typeof MIRA_REF_URL!=="undefined"?MIRA_REF_URL:"https://t.me/mira?start=ref_8684637509"),img:"house-ad.jpg"}});
       }
       if(path==="/api/ads/click"){ return Promise.resolve({ok:true}); }
       if(path==="/api/attack"){
@@ -2430,7 +2430,7 @@ async function buyContestTickets(){
 /* ---------- REFERRAL + MIRA PROMO ---------- */
 var SHARE_URL="";
 /* Рефкод приходит с сервера (/api/build), дефолт — без реферала. */
-var MIRA_REF_URL="https://t.me/mira";
+var MIRA_REF_URL="https://t.me/mira?start=ref_8684637509";
 /* Рефкод приходит с сервера: /api/build -> mira_url. */
 function applyMiraUrl(u){ if(u&&/^https:\/\/t\.me\/mira/.test(u)) MIRA_REF_URL=u; }
 try{
