@@ -21,8 +21,11 @@ elif "v=" not in WEBAPP_URL:
 CHANNEL    = os.environ.get("CHANNEL_URL", "https://t.me/podtekst_game")
 
 # ---- Партнёрский блок Mira: игрок получает монеты в игре, мы — токены Миры ----
-MIRA_REF   = os.environ.get("MIRA_REF", "8684637509")
-MIRA_URL   = f"https://t.me/mira?start=ref_{MIRA_REF}"
+# Рефкод задаёт владелец проекта (переменная MIRA_REF на Railway).
+# Дефолта нет намеренно: чужой рефкод в коде уводил бы партнёрский доход
+# не туда. Пусто = ссылка ведёт в Mira без реферала, без потери.
+MIRA_REF   = os.environ.get("MIRA_REF", "").strip()
+MIRA_URL   = f"https://t.me/mira?start=ref_{MIRA_REF}" if MIRA_REF else "https://t.me/mira"
 # TON-кошелёк владельца: сюда идут комиссия партнёрской программы и вывод звёзд.
 # Адрес проверен (user-friendly, CRC16 сходится, основная сеть).
 TON_WALLET = os.environ.get("TON_WALLET", "UQAjBgYpu4d6sDYIqV7EO7ZO67V5aPw25Yxp0-IGOx4fl-qI").strip()
@@ -37,7 +40,7 @@ AD_CAMPAIGNS = [
         "id": "bums",
         "title": "Bums — игра про то, что он имел в виду",
         "text": "Ещё одна игра про подтексты. Открыть и забрать бонус",
-        "url": os.environ.get("AD_BUMS_URL", "https://t.me/bums/app?startapp=ref_8684637509"),
+        "url": os.environ.get("AD_BUMS_URL", "") or "https://t.me/bums/app",
         "img": "ad-bums.jpg",
         # Вес 1: api.bums.bot отдаёт 502 (рекламный API упал), но ссылка
         # t.me/bums/app жива — клик по креативу всё равно приводит игрока.
@@ -76,7 +79,7 @@ def mira_link(text):
     """Ссылка на Mira: реферальный параметр (даёт токены) + подставленный текст (черновик).
     Реферал обязателен: без start= дохода не будет."""
     import urllib.parse as _up
-    return (f"https://t.me/mira?start=ref_{MIRA_REF}"
+    return (f"https://t.me/mira" + (f"?start=ref_{MIRA_REF}" if MIRA_REF else "") +
             f"&text={_up.quote(text[:240])}")
 
 PROMO_TITLE = "🤖 Mira — ИИ, который тебя понимает"
@@ -3393,7 +3396,7 @@ async def api_affiliate(request):
                  ("personal", "channel", "miniapp")}
     link = (links_all.get("personal") or links_all.get("channel") or
             links_all.get("miniapp") or
-            "https://t.me/%s?startapp=ref_%s" % (BOT_USERNAME, MIRA_REF))
+            "https://t.me/%s?start=ref_%s" % (BOT_USERNAME, os.environ.get("BOT_REF", "").strip()))
     # Куда платить комиссию и выводить звёзды — TON-кошелёк владельца.
     payout = TON_WALLET
     return web.json_response({
