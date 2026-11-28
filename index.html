@@ -680,7 +680,7 @@ function AD_SRC(){
     if(!sp){
       try{ sp=new URLSearchParams(location.search).get("startapp")||new URLSearchParams(location.search).get("start_param")||""; }catch(e){}
     }
-    return String(sp||"").slice(0,24);
+    return String(sp||"").slice(0,64);
   }catch(e){ return ""; }
 }
 (function(){
