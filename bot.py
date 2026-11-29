@@ -6253,7 +6253,14 @@ async def gen_pollinations(prompt: str):
     url = (f"{GEN_API}{q}?width=1024&height=1024&nologo=true"
            f"&model={GEN_MODEL}&seed={random.randint(1, 999999)}")
     timeout = aiohttp.ClientTimeout(total=GEN_TIMEOUT)
-    async with aiohttp.ClientSession(timeout=timeout) as s:
+    # Cloudflare режет запросы с дефолтным UA aiohttp/urllib -> нужен браузерный.
+    headers = {
+        "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"),
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "Referer": "https://pollinations.ai/",
+    }
+    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as s:
         async with s.get(url) as r:
             if r.status != 200:
                 logging.warning("GEN http %s", r.status)
