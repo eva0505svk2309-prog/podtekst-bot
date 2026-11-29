@@ -866,8 +866,8 @@ var LOC=(function(){
           if(cnt<3)return Promise.resolve({ok:false,error:"not_enough_cards"});
           var pool=cardPool(),rar="common";
           for(var qi=0;qi<pool.length;qi++){if(pool[qi].id===body.card_id)rar=pool[qi].rarity;}
-          var ec={common:15,rare:60,epic:180,legend:400}[rar]||15;
-          var es={common:10,rare:25,epic:60,legend:150}[rar]||0;
+          var ec={common:10,rare:25,epic:60,legend:90}[rar]||10;
+          var es={common:3,rare:8,epic:15,legend:25}[rar]||0;
           o.cardCounts[body.card_id]=cnt-3;if(!o.cardCounts[body.card_id])delete o.cardCounts[body.card_id];
           o.coins+=ec;o.shards=(o.shards||0)+es;save(o);
           return Promise.resolve({ok:true,coins:o.coins,got:ec,got_shards:es,rarity:rar});
