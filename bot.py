@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v4"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v6"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -947,8 +947,18 @@ async def start(message: types.Message):
     # Старые рекламные посты вели на /play — открываем игру, а не просто текст.
     # Telegram не даёт web_app-кнопки в постах канала, поэтому реклама всегда
     # ведёт в личку с ботом, и уже бот открывает Mini App с меткой источника.
-    if payload in ("play", "game", "start"):
+    if payload.startswith("play_") or payload in ("play", "game", "start"):
         src_code = ""
+        if payload.startswith("play_"):
+            raw_src = payload[5:].strip()
+            if raw_src:
+                src_code = raw_src[:SRC_MAX_LEN]
+                try:
+                    d = load_store(); acc = acc_of(d, message.from_user.id)
+                    acc["pending_src"] = src_code
+                    save_store(d)
+                except Exception as e:
+                    logging.warning("pending_src failed: %s", e)
         await message.answer(
             "<b>ПОДТЕКСТ</b>\n\nОн сказал «ок» — а что он имел в виду на самом деле?\n\n"
             "Квиз с подтекстом · Три в ряд · Челлендж дня у всех одинаковый.\n\n"
@@ -3199,6 +3209,43 @@ async def api_promo_click(request):
     bs[src] = int(bs.get(src, 0)) + 1
     save_store(d)
     return web.json_response({"ok": True})
+
+
+async def api_track(request):
+    """Переход из рекламы: считаем источник БЕЗ подписи Telegram.
+
+    Рекламные посты ведут на Mini App напрямую (в браузере), init_data там нет,
+    и обычные эндпоинты отвечали 401 — переходы терялись, статистика пустела.
+    Здесь только счётчики визитов/кликов по метке источника. Наград не даём:
+    начисления идут только через подписанный init_data.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"error": "bad json"}, status=400)
+    try:
+        src = str(body.get("source", "") or "").strip()[:SRC_MAX_LEN]
+    except Exception:
+        src = ""
+    if not src:
+        src = "ad_direct"
+    kind = "click" if str(body.get("kind", "") or "") == "click" else "visit"
+    d = load_store()
+    p = d.setdefault("_promo", {"clicks": 0, "claims": 0})
+    if kind == "click":
+        p["clicks"] = int(p.get("clicks", 0)) + 1
+    else:
+        p["visits"] = int(p.get("visits", 0)) + 1
+    bs = p.setdefault("by_source", {})
+    bs[src] = int(bs.get(src, 0)) + 1
+    vb = p.setdefault("visits_by_source", {})
+    if kind != "click":
+        vb[src] = int(vb.get(src, 0)) + 1
+    else:
+        p.setdefault("clicks_by_source", {})
+        p["clicks_by_source"][src] = int(p["clicks_by_source"].get(src, 0)) + 1
+    save_store(d)
+    return web.json_response({"ok": True, "source": src, "kind": kind})
 
 
 async def api_promo_claim(request):
@@ -5913,6 +5960,7 @@ def build_app(include_webhook=False):
     app.router.add_post("/api/referral", api_referral)
     app.router.add_post("/api/promo", api_promo)
     app.router.add_post("/api/promo/click", api_promo_click)
+    app.router.add_post("/api/track", api_track)
     app.router.add_post("/api/promo/claim", api_promo_claim)
     app.router.add_post("/api/mira/hint", api_mira_hint)
     app.router.add_post("/api/ask_shards", api_ask_shards)
