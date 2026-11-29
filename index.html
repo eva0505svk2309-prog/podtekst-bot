@@ -1150,7 +1150,7 @@ var LOC=(function(){
     },
     wallet:function(){var o=st();return Promise.resolve({coins:o.coins,lives:o.lives,noads:false,streak:o.streak,best:o.best,level:o.level});},
     referral:function(){var o=st();o.invited=o.invited||0;var left=3-(o.invited%3);if(!o.invited%3)left=3;
-      var link="https://t.me/podtekst_game_bot?start=ref"+String(o.uid||(typeof ME_UID!=="undefined"&&ME_UID)||555001);
+      var link="https://t.me/podtekst_game_bot?start=ref_"+String(o.uid||(typeof ME_UID!=="undefined"&&ME_UID)||555001);
       return Promise.resolve({ok:true,invited:o.invited,left:left,link:link,bonus:50,new_bonus:20,coins:o.coins,lives:o.lives,streak:o.streak,best:o.best,level:o.level,noads:false});},
     promo:function(){var o=st();o.promo=o.promo||{claimed:false,clicks:0};
       return Promise.resolve({ok:true,claimed:!!o.promo.claimed,clicks:o.promo.clicks||0,coins:o.coins,lives:o.lives,streak:o.streak,best:o.best,level:o.level,noads:false});},
@@ -1871,16 +1871,16 @@ const M3_LEVELS=[
  {t:4,shape:"full",blk:0,moves:20,need:{lamps:3}},
  {t:4,shape:"full",blk:0,moves:22,need:{lamps:5}},
  {t:5,shape:"full",blk:0,moves:22,need:{type:12,lamps:5}},
- {t:5,shape:"full",blk:4,moves:24,need:{blocks:4}},
- {t:5,shape:"diamond",blk:0,moves:24,need:{type:15}},
- {t:6,shape:"full",blk:6,moves:26,need:{blocks:6,lamps:6}},
- {t:6,shape:"corner",blk:5,moves:26,need:{blocks:5,type:18,lamps:8}},
+ {t:5,shape:"full",blk:4,moves:24,need:{blocks:3}},
+ {t:5,shape:"diamond",blk:0,moves:24,need:{type:12}},
+ {t:6,shape:"full",blk:6,moves:26,need:{blocks:5,lamps:6}},
+ {t:6,shape:"corner",blk:5,moves:26,need:{blocks:4,type:15,lamps:8}},
  {t:6,shape:"full",blk:0,moves:26,need:{type:16}},
- {t:6,shape:"full",blk:4,moves:26,need:{blocks:4,type:14}},
- {t:6,shape:"diamond",blk:6,moves:28,need:{blocks:6,lamps:6}},
- {t:6,shape:"corner",blk:6,moves:28,need:{blocks:6,type:18,lamps:8}},
- {t:6,shape:"full",blk:8,moves:28,need:{blocks:8,lamps:8}},
- {t:6,shape:"corner",blk:8,moves:30,need:{blocks:8,type:20,lamps:10}}
+ {t:6,shape:"full",blk:4,moves:26,need:{blocks:3,type:12}},
+ {t:6,shape:"diamond",blk:6,moves:28,need:{blocks:4,lamps:5}},
+ {t:6,shape:"corner",blk:6,moves:28,need:{blocks:5,type:15,lamps:8}},
+ {t:6,shape:"full",blk:7,moves:28,need:{blocks:6,lamps:7}},
+ {t:6,shape:"corner",blk:7,moves:30,need:{blocks:5,type:15,lamps:8}}
 ];
 let needProg={type:{},blocks:0,lamps:0};
 function needReset(){needProg={type:{},blocks:0,lamps:0};}
@@ -2023,6 +2023,9 @@ function makeBoard(){var tc=lvlTypeCount(m3.lvl||1);var cfg=lvlCfg(m3.lvl||1);
   for(let it2=0;it2<60;it2++){const m2=findMatches(g2);if(!m2.size)break;
    m2.forEach(k=>{const pp2=k.split(",");g2[+pp2[0]][+pp2[1]]=rnd(tc)})}
   if(hasMove(g2))g=g2;}
+ /* Новая доска = новые тупики: сбрасываем прогресс, иначе разбитые
+    блокеры с прошлой доски копятся и цель засчитывается "сама". */
+ needReset();
  return g}
 function tileEmoji(v){if(v===BLOCKER)return "\u{1F9F1}";if(v===SPECIAL.BOMB)return "💣";if(v===SPECIAL.RAINBOW)return "🌈";
  if(v===SPECIAL.CANDLE)return "🕯️";if(v===SPECIAL.FROST)return "❄️";
@@ -2120,15 +2123,16 @@ async function doSwap(r1,c1,r2,c2){if(busy)return;
  grid[r1][c1]=b;grid[r2][c2]=a;
  if(findMatches(grid).size===0){grid[r1][c1]=a;grid[r2][c2]=b;busy=false;shake();return}
  moves--;sel=null;
- if(moves<=0){moves=0;upd();endLevel(false);return;}
+ if(moves<=0){moves=0;busy=false;upd();endLevel(false);return;}
  render();
  try{tg.HapticFeedback.impactOccurred("light");}catch(e){}
  var ea=cellEl(r2,c2), eb=cellEl(r1,c1);
  if(ea&&beforeA){var aa=ea.getBoundingClientRect();animMove(ea,beforeA.left-aa.left,beforeA.top-aa.top,190);}
  if(eb&&beforeB){var bb=eb.getBoundingClientRect();animMove(eb,beforeB.left-bb.left,beforeB.top-bb.top,190);}
  await new Promise(function(r){setTimeout(r,190);});
- await resolve();
- busy=false;}
+ try{ await resolve(); }
+ catch(e){ try{console.error("resolve error",e);}catch(_){} }
+ finally{ busy=false; }}
 
 /* ===== RESOLVE: chain reactions + garland + cinema ===== */
 async function resolve(){let chain=0;
@@ -2185,7 +2189,7 @@ function upd(){document.getElementById("moves").textContent=moves;
  document.getElementById("goalTxt").textContent="цель: "+goal+(blkLeft?" · 🧱 "+blkLeft:"")+needTxt;
  const sc=document.getElementById("score");if(sc)sc.textContent=score;
  document.getElementById("bar").firstElementChild.style.width=Math.min(100,goal?score/goal*100:0)+"%"}
-function levelSetup(){score=0;curCfg=lvlCfg(m3.lvl||1);curCols=shapeCols(curCfg.shape);
+function levelSetup(){score=0;busy=false;sel=null;combo=0;curCfg=lvlCfg(m3.lvl||1);curCols=shapeCols(curCfg.shape);
  needReset();
  goal=m3Goal(m3.lvl||1);moves=curCfg.moves||M3_MAX_MOVES;combo=0;sel=null;dragFrom=null;
  var cb0=$("mContinue"); if(cb0) cb0.style.display="none";
@@ -2507,7 +2511,7 @@ try{
 async function loadReferral(){
  var j=await api2("/api/referral",{});
  if(!j||!j.ok)return;
- var box=$("refLink"); if(box){ var lk=j.link||("https://t.me/"+BOT+(ME_UID?("?start=ref"+String(ME_UID)):"")); box.value=lk; SHARE_URL=lk; }
+ var box=$("refLink"); if(box){ var lk=j.link||("https://t.me/"+BOT+(ME_UID?("?start=ref_"+String(ME_UID)):"")); box.value=lk; SHARE_URL=lk; }
  var st=$("refStat"); if(st) st.textContent="Приглашено: "+(j.invited||0)+" · до бонуса +100 🪙 осталось "+(j.left||3);
  /* Купон: 100 монет за 80 ⭐ вместо 100. Подставляется автоматически. */
  var cp=$("refCoupon"); if(cp){
@@ -2672,7 +2676,7 @@ function shareResult(){
   // Реферальная ссылка: с payload, иначе виральный цикл разорван.
   var uid=(window.S&&S.uid)||(typeof me!=="undefined"&&me&&me.uid)||null;
   var uid2=uid||ME_UID||"";
-  var link = SHARE_URL || ("https://t.me/"+BOT+"?start=ref"+uid2);
+  var link = SHARE_URL || ("https://t.me/"+BOT+"?start=ref_"+uid2);
   if(!uid2){ link="https://t.me/"+BOT; }
   var text="Я набрал "+score+" подряд в ПОДТЕКСТЕ — угадываю скрытый смысл в обычных фразах. Сыграй так же: "+link;
   // 1) Нативный диалог Telegram
@@ -2705,7 +2709,7 @@ $("pRefresh").onclick=async function(){await m3Api("profile");renderProfile();to
 $("pShare").onclick=function(){
   var uid=(window.S&&S.uid)||null;
   var uid3=String(uid||ME_UID||"");
-  var link=uid3?("https://t.me/"+BOT+"?start=ref"+uid3):("https://t.me/"+BOT);
+  var link=uid3?("https://t.me/"+BOT+"?start=ref_"+uid3):("https://t.me/"+BOT);
   var txt="🎄 Я в ПОДТЕКСТЕ: уровень "+m3.lvl+" · рекорд "+m3.best+" очков · гирлянд "+m3.garland
     +" · достижений "+achGot.length+"/"+ACH_LIST.length+". Сыграй и обгони: "+link;
   try{
