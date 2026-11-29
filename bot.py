@@ -2089,6 +2089,22 @@ async def _subscribed(uid):
     return st in ("member", "administrator", "creator", "restricted")
 
 
+async def _gate_response(uid):
+    """Подписка на канал — обязательна для игры. None = проверка не удалась, разрешаем.
+
+    Возвращаем 403 только когда Telegram однозначно ответил "не подписан".
+    Если проверка не удалась (бот не админ, лимит API) — не блокируем игрока.
+    """
+    try:
+        sub = await _subscribed(uid)
+    except Exception:
+        return None
+    if sub is False:
+        return web.json_response({"error": "sub_required",
+                                  "channel": CHANNEL,
+                                  "ok": False}, status=403)
+    return None
+
 async def apply_referral_star(user_id, payload):
     """Рефералка со звёздами: 0.5 звезды пригласившему, 0.3 — новому.
 
@@ -2700,6 +2716,9 @@ async def api_quiz(request):
     if not parts:
         return web.json_response({"error": "bad init_data"}, status=401)
     uid = user_from_init(parts)
+    g = await _gate_response(uid)
+    if g is not None:
+        return g
     if not uid:
         return web.json_response({"error": "no user"}, status=401)
     mode = body.get("mode", "random")
@@ -3000,6 +3019,9 @@ async def api_m3(request):
     if not parts:
         return web.json_response({"error": "bad init_data"}, status=401)
     uid = user_from_init(parts)
+    g = await _gate_response(uid)
+    if g is not None:
+        return g
     if not uid:
         return web.json_response({"error": "no user"}, status=401)
 
@@ -3576,6 +3598,35 @@ async def api_promo_return(request):
                               "lives": acc.get("lives", 5)})
 
 
+async def api_gate(request):
+    """Гейт подписки: пускаем ли игрока в игру.
+
+    Фронт спрашивает это при старте и показывает полноэкранный блок,
+    если игрок не подписан на канал. Награда за подписку начисляется
+    отдельно, через /api/channel/sub.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    parts = validate_init_data((body or {}).get("init_data", ""))
+    uid = user_from_init(parts) if parts else None
+    if not uid:
+        return web.json_response({"ok": False, "subscribed": False,
+                                  "need_init": True, "channel": CHANNEL})
+    try:
+        sub = await _subscribed(uid)
+    except Exception:
+        sub = None
+    if sub is None:
+        # Проверка не удалась — не блокируем, но и не обещаем бонус.
+        return web.json_response({"ok": True, "subscribed": True,
+                                  "check_failed": True, "channel": CHANNEL})
+    d = load_store(); acc = acc_of(d, uid)
+    claimed = bool((acc.get("channel_sub") or {}).get("claimed"))
+    return web.json_response({"ok": True, "subscribed": bool(sub),
+                              "claimed": claimed, "channel": CHANNEL})
+
 async def api_promo_stats(request):
     """Статистика по рекламным местам — какое место приносит больше кликов."""
     try:
@@ -4006,6 +4057,9 @@ async def api_visit(request):
     if not parts:
         return web.json_response({"error": "bad init_data"}, status=401)
     uid = user_from_init(parts)
+    g = await _gate_response(uid)
+    if g is not None:
+        return g
     if not uid:
         return web.json_response({"error": "no user"}, status=401)
     body_source = ""
@@ -5967,6 +6021,7 @@ def build_app(include_webhook=False):
     app.router.add_post("/api/gen_pack", api_gen_pack)
     app.router.add_post("/api/gen_spend", api_gen_spend)
     app.router.add_post("/api/affiliate", api_affiliate)
+    app.router.add_post("/api/gate", api_gate)
     app.router.add_post("/api/promo/stats", api_promo_stats)
     app.router.add_post("/api/promo/return", api_promo_return)
     app.router.add_post("/api/ads/stats", api_ads_stats)
