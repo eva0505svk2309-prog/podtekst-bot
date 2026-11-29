@@ -890,7 +890,7 @@ def apply_referral(user_id, payload):
     if not payload or not payload.startswith("ref"):
         return None
     try:
-        inviter = int(payload[3:])
+        inviter = int(payload[3:].lstrip("_"))
     except Exception:
         return None
     if inviter == user_id:
@@ -2101,7 +2101,7 @@ async def apply_referral_star(user_id, payload):
     if not payload or not payload.startswith("ref"):
         return None
     try:
-        inviter = int(payload[3:])
+        inviter = int(payload[3:].lstrip("_"))
     except Exception:
         return None
     if inviter == user_id:
