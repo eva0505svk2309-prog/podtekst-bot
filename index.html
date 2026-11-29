@@ -829,6 +829,32 @@ function AD_SRC_Q(){
   };
 })();
 
+/* ---------- cache-bust по версии сборки ---------- */
+/* Pages отдаётся из edge-кэша: игрок мог остаться на старом index.html без гейта.
+   Сервер отдаёт текущую сборку в /api/build — если она новее той, что мы
+   загрузили, один раз перезапрашиваем страницу. Флаг в sessionStorage,
+   чтобы не было цикла перезагрузки. */
+(function(){
+  var SHOWN_BUILD="";
+  try{ SHOWN_BUILD=localStorage.getItem("pt_build")||""; }catch(e){}
+  function refreshOnce(){
+    try{
+      fetch(API+"/api/build",{cache:"no-store"}).then(function(r){return r.json();})
+      .then(function(j){
+        var v=(j&&j.build)||"";
+        if(!v||v===SHOWN_BUILD) return;
+        try{
+          if(sessionStorage.getItem("pt_build_reloaded")===v) return;
+          sessionStorage.setItem("pt_build_reloaded",v);
+        }catch(e){}
+        try{ localStorage.setItem("pt_build",v); }catch(e){}
+        location.replace(location.pathname+"?v="+encodeURIComponent(v));
+      }).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(refreshOnce,900);
+})();
+
 /* ---------- ad tracking (start_param) ---------- */
 function AD_SRC(){
   try{
