@@ -642,7 +642,16 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
  <span id="ts"></span></div>
 
 <script>
-var TG=window.Telegram;var tg=(TG&&TG.WebApp)?TG.WebApp:{expand:function(){},enableClosingConfirmation:function(){},setHeaderColor:function(){},setBackgroundColor:function(){},showAlert:function(m){try{alert(m)}catch(e){}},switchInlineQuery:function(){},close:function(){},HapticFeedback:{impactOccurred:function(){},notificationOccurred:function(){}},sendData:function(){}};try{tg.expand();tg.enableClosingConfirmation();tg.setHeaderColor('#120a1e');tg.setBackgroundColor('#120a1e');}catch(e){}
+var TG=window.Telegram;var tg=(TG&&TG.WebApp)?TG.WebApp:{expand:function(){},enableClosingConfirmation:function(){},setHeaderColor:function(){},setBackgroundColor:function(){},showAlert:function(m){try{alert(m)}catch(e){}},switchInlineQuery:function(){},openTelegramLink:function(u){try{location.href=u}catch(e){}},close:function(){},HapticFeedback:{impactOccurred:function(){},notificationOccurred:function(){}},sendData:function(){}};try{tg.expand();tg.enableClosingConfirmation();tg.setHeaderColor('#120a1e');tg.setBackgroundColor('#120a1e');}catch(e){}
+
+/* Открыть ссылку Telegram: в Mini App нужен openTelegramLink,
+   иначе location.href не переключает клиента и кнопка «Подписаться» не работает. */
+function openTG(url){
+  try{
+    if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openTelegramLink){Telegram.WebApp.openTelegramLink(url);return;}
+  }catch(e){}
+  try{ location.href=url; }catch(e){}
+}
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const toast=m=>{try{tg.showAlert(m)}catch(e){alert(m)}};
@@ -650,7 +659,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 /* Открываем бота: сначала пробуем sendData, если не сработало — deep-link.
    tg.sendData работает только когда Mini App открыт из кнопки бота. */
 function botCmd(cmd){
-  try{ location.href="https://t.me/"+BOT+"?start="+encodeURIComponent(cmd); }
+  try{ openTG("https://t.me/"+BOT+"?start="+encodeURIComponent(cmd)); }
   catch(e){ toast("Не удалось открыть бота"); }
 }
 
@@ -668,6 +677,55 @@ var ME_UID=(function(){
 })();
 try{if(ME_UID)localStorage.setItem("pt_uid",ME_UID);}catch(e){}
 try{if(ME_UID&&typeof S!=="undefined")S.uid=ME_UID;}catch(e){}
+
+/* ---------- МОСТИК: вход из рекламы -> Telegram ---------- */
+/* Рекламные посты ведут на Mini App напрямую: init_data там нет, сервер такие
+   клики отбрасывал (401), прогресс жил в localStorage браузера и терялся.
+   Поэтому вне Telegram мы: 1) считаем визит по метке источника, 2) уводим
+   игрока в бота через t.me/<bot>?startapp=... — Telegram отдаст Mini App
+   подписанный init_data, и игра станет серверной. */
+function AD_SRC_Q(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var s=q.get("src")||q.get("startapp")||q.get("start_param")||"";
+    if(!s) s=localStorage.getItem("pt_ad_src")||"";
+    return String(s||"ad").slice(0,64);
+  }catch(e){ return "ad"; }
+}
+(function(){
+  try{
+    if(INIT) return;                       // мы уже внутри Telegram
+    var src=AD_SRC_Q();
+    localStorage.setItem("pt_ad_src",src);
+    try{
+      fetch(API+"/api/track",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({source:src,kind:"visit"})}).catch(function(){});
+    }catch(e){}
+    // Кнопка открытия бота: startapp -> Telegram передаст его в init_data.
+    var BOTLINK="https://t.me/"+BOT+"?startapp="+encodeURIComponent(src);
+    var box=document.createElement("div");
+    box.id="ptBridge";
+    box.style.cssText="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;"+
+      "justify-content:center;background:linear-gradient(180deg,#0b1220 0%,#132038 100%);padding:20px;"+
+      "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+    box.innerHTML='<div style="max-width:420px;text-align:center;color:#eaf2ff">'+
+      '<div style="font-size:46px;margin-bottom:10px">🎮</div>'+
+      '<div style="font-size:22px;font-weight:800;margin-bottom:8px">ПОДТЕКСТ</div>'+
+      '<div style="font-size:14px;line-height:1.5;color:#9fb6d4;margin-bottom:18px">'+
+      'Чтобы прогресс сохранялся и монеты капали — играй в Telegram. '+
+      'Один тап, и игра откроется прямо здесь.</div>'+
+      '<a id="ptBridgeGo" href="'+BOTLINK+'" '+
+      'style="display:inline-block;padding:15px 30px;border-radius:14px;background:#2b8cf0;'+
+      'color:#fff;font-weight:800;font-size:17px;text-decoration:none">Открыть в Telegram</a>'+
+      '<div style="margin-top:14px;font-size:12px;color:#6f86a6">Без Telegram прогресс не сохранится</div>'+
+      '</div>';
+    document.addEventListener("DOMContentLoaded",function(){
+      document.body.appendChild(box);
+    });
+    if(document.body) document.body.appendChild(box);
+  }catch(e){}
+})();
+
 /* ---------- ad tracking (start_param) ---------- */
 function AD_SRC(){
   try{
@@ -688,8 +746,14 @@ function AD_SRC(){
   try{ localStorage.setItem("pt_ad_src",src); }catch(e){}
   if(AD_SENT) return; AD_SENT=1;
   try{
-    fetch(API+"/api/promo/click",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({init_data:INIT,source:src})}).catch(function(){});
+    if(INIT){
+      fetch(API+"/api/promo/click",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({init_data:INIT,source:src})}).catch(function(){});
+    }else{
+      // Вне Telegram подписи нет — считаем переход через публичный трекер.
+      fetch(API+"/api/track",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({source:src,kind:"click"})}).catch(function(){});
+    }
   }catch(e){}
   try{
     fetch(API+"/api/visit",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -866,8 +930,8 @@ var LOC=(function(){
           if(cnt<3)return Promise.resolve({ok:false,error:"not_enough_cards"});
           var pool=cardPool(),rar="common";
           for(var qi=0;qi<pool.length;qi++){if(pool[qi].id===body.card_id)rar=pool[qi].rarity;}
-          var ec={common:10,rare:25,epic:60,legend:90}[rar]||10;
-          var es={common:3,rare:8,epic:15,legend:25}[rar]||0;
+          var ec={common:15,rare:60,epic:180,legend:400}[rar]||15;
+          var es={common:10,rare:25,epic:60,legend:150}[rar]||0;
           o.cardCounts[body.card_id]=cnt-3;if(!o.cardCounts[body.card_id])delete o.cardCounts[body.card_id];
           o.coins+=ec;o.shards=(o.shards||0)+es;save(o);
           return Promise.resolve({ok:true,coins:o.coins,got:ec,got_shards:es,rarity:rar});
@@ -894,7 +958,7 @@ var LOC=(function(){
       }
       if(path==="/api/ads/serve"){
         /* Локально показываем карточку Mira — это рабочая рефералка. */
-        return Promise.resolve({ok:true,ad:{id:"mira",title:"Mira — ИИ, который тебя понимает",text:"Подключи Mira и получи +50 🪙",url:(typeof MIRA_REF_URL!=="undefined"?MIRA_REF_URL:"https://t.me/mira?start=ref_8684637509"),img:"house-ad.jpg"}});
+        return Promise.resolve({ok:true,ad:{id:"mira",title:"Mira — ИИ, который тебя понимает",text:"Подключи Mira и получи +50 🪙",url:(typeof MIRA_REF_URL!=="undefined"?MIRA_REF_URL:"https://t.me/mira"),img:"house-ad.jpg"}});
       }
       if(path==="/api/ads/click"){ return Promise.resolve({ok:true}); }
       if(path==="/api/attack"){
@@ -2430,11 +2494,13 @@ async function buyContestTickets(){
 /* ---------- REFERRAL + MIRA PROMO ---------- */
 var SHARE_URL="";
 /* Рефкод приходит с сервера (/api/build), дефолт — без реферала. */
-var MIRA_REF_URL="https://t.me/mira?start=ref_8684637509";
-/* Рефкод приходит с сервера: /api/build -> mira_url. */
+var MIRA_REF_URL="";
+/* Рефкод приходит с сервера: /api/build -> mira_url.
+   Запрашиваем по АБСОЛЮТНОМУ URL бота: Mini App раздаётся через Pages,
+   и относительный /api/build ушёл бы на хостинг страницы (404). */
 function applyMiraUrl(u){ if(u&&/^https:\/\/t\.me\/mira/.test(u)) MIRA_REF_URL=u; }
 try{
-  fetch("/api/build").then(function(r){return r.json();}).then(function(j){
+  fetch(API+"/api/build").then(function(r){return r.json();}).then(function(j){
     applyMiraUrl(j&&j.mira_url);
   }).catch(function(){});
 }catch(e){}
@@ -2723,7 +2789,7 @@ $("ts").textContent="v3.4";
  function bind(){
   var b=subBtn(); if(!b||b.dataset.bound) return; b.dataset.bound="1";
   b.onclick=function(){
-   try{ location.href="https://t.me/"+CHAN(); }catch(e){}
+   openTG("https://t.me/"+CHAN());
    // после возврата в приложение проверим ещё раз
    setTimeout(function(){checkSub();},1500);
    document.addEventListener("visibilitychange",function h(){ if(!document.hidden){document.removeEventListener("visibilitychange",h); setTimeout(checkSub,600);} });
