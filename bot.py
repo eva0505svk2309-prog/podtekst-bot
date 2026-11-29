@@ -13,7 +13,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = os.environ.get("BUILD", "pet-stars-1.0-v2")   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = os.environ.get("BUILD", "pet-stars-1.0-v3")   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -694,6 +694,23 @@ def shard_day_add(acc, units):
     st["shard_day"] = shard_day_key()
     st["shard_day_units"] = int(st.get("shard_day_units", 0)) + int(units)
     return int(st["shard_day_units"])
+
+
+def card_exchange_day_spent(acc):
+    """Сколько осколков (в десятых) уже начислено обменом дублей за сутки."""
+    st = acc.setdefault("star", {})
+    day = shard_day_key()
+    if st.get("card_ex_day") != day:
+        st["card_ex_day"] = day
+        st["card_ex_units"] = 0
+    return int(st.get("card_ex_units", 0))
+
+
+def card_exchange_day_add(acc, units):
+    st = acc.setdefault("star", {})
+    st["card_ex_day"] = shard_day_key()
+    st["card_ex_units"] = int(st.get("card_ex_units", 0)) + int(units)
+    return st["card_ex_units"]
 
 
 def shards_add(acc, units, reason="", enforce_cap=True):
@@ -4095,9 +4112,15 @@ CARD_GIFT_THRESHOLDS = {k: n for k, n, _r, _t in CARD_GIFTS}
 # чем стоила открытая карточка (30 монет), то есть дубли были мусором.
 # Теперь дубли идут и в осколки звёзд, и в монеты, с ростом по редкости:
 # легендарный дубль — реальная ценность, а не «погасить и забыть».
-CARD_EXCHANGE_COINS = {"common": 15, "rare": 60, "epic": 180, "legend": 400}
-CARD_EXCHANGE_SHARDS = {"common": 10, "rare": 25, "epic": 60, "legend": 150}
+CARD_EXCHANGE_COINS = {"common": 10, "rare": 25, "epic": 60, "legend": 90}
+CARD_EXCHANGE_SHARDS = {"common": 3, "rare": 8, "epic": 15, "legend": 25}
 CARD_EXCHANGE_NEED = 3
+
+# Дневной потолок осколков, начисляемых обменом дублей (в десятых звезды).
+# Обмен идёт мимо обычного тирового потолка? Нет — он тоже считается в
+# shard_day_units, но сверху нарезан отдельным лимитом: иначе игрок,
+# набив дешевые дубли, выдавал бы осколки быстрее, чем обычные источники.
+CARD_EXCHANGE_DAY_CAP = 10      # 1 звезда в сутки с обмена
 
 
 def _card_gift_check(acc, card_id):
@@ -4274,7 +4297,13 @@ async def api_cards(request):
         acc["coins"] += give
         # Осколки идут без потолка тира: это честный обмен накопленного,
         # а не дроп из события, поэтому дневной лимит его не режет.
-        got_shards = shards_add(acc, give_shards, "card_exchange", enforce_cap=False)
+        # Потолок соблюдаем: обмен — это не выплата из общего пула, а честный
+        # размен накопленного. Раньше enforce_cap=False позволял обойти
+        # суточный лимит тира и набить осколки выше потолка.
+        room_ex = max(0, CARD_EXCHANGE_DAY_CAP - card_exchange_day_spent(acc))
+        give_shards = min(give_shards, room_ex)
+        got_shards = shards_add(acc, give_shards, "card_exchange", enforce_cap=True)
+        card_exchange_day_add(acc, int(got_shards))
         save_store(d)
         return web.json_response({"ok": True, "coins": acc["coins"], "got": give,
                                   "got_shards": int(got_shards),
@@ -4282,8 +4311,9 @@ async def api_cards(request):
                                   "state": cards_view(acc)})
 
     if action == "open":
-        cost = int(body.get("cost") or CARD_OPEN_COST)
-        cost = max(1, min(cost, CARD_OPEN_COST))   # клиент не может занизить цену
+        # Цена открытия задаётся сервером. Раньше клиент мог прислать cost=1,
+        # и max(1, min(cost, CARD_OPEN_COST)) давал открытие за 1 монету.
+        cost = CARD_OPEN_COST
         if acc["coins"] < cost:
             save_store(d)
             return web.json_response({"ok": False, "error": "not_enough_coins",
