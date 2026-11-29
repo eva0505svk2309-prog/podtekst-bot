@@ -4765,6 +4765,29 @@ async def affinfo_cmd(message: types.Message):
     await message.answer("\n".join(lines))
 
 
+@dp.message(Command("givegens"))
+async def givegens_cmd(message: types.Message):
+    """Админ: начислить пакет генераций игроку.
+
+    /givegens <user_id> <количество> — выдать генерации картинок.
+    """
+    if message.from_user.id != ADMIN_ID:
+        await message.answer("Нет доступа."); return
+    parts = (message.text or "").split()
+    if len(parts) < 3:
+        await message.answer("Формат: /givegens <user_id> <сколько>"); return
+    try:
+        target = int(parts[1]); amount = int(parts[2])
+    except ValueError:
+        await message.answer("user_id и количество должны быть числами."); return
+    if amount <= 0:
+        await message.answer("Количество должно быть больше нуля."); return
+    d = load_store(); acc = acc_of(d, target)
+    acc["gen_left"] = int(acc.get("gen_left", 0)) + amount
+    save_store(d)
+    await message.answer(f"\u2705 Начислено {amount} генераций. Осталось: {acc['gen_left']}.")
+
+
 @dp.message(Command("giveprize"))
 async def giveprize(message: types.Message):
     """Админ: выдать игровой пакет prize победителю конкурса.
