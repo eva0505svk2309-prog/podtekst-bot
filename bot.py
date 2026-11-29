@@ -5016,8 +5016,14 @@ async def api_admin_credit(request):
         amount = int(body.get("amount"))
     except Exception:
         return web.json_response({"error": "bad params"}, status=400)
-    d = load_store(); acc = acc_of(d, uid); acc["coins"] = max(0, acc["coins"] + amount); save_store(d)
-    return web.json_response({"ok": True, **wallet_view(acc)})
+    d = load_store(); acc = acc_of(d, uid)
+    acc["coins"] = max(0, acc.get("coins", 0) + amount)
+    # Можно начислить и генерации: {"user_id":N,"amount":0,"gens":10}
+    gens = int(body.get("gens", 0) or 0)
+    if gens:
+        acc["gen_left"] = int(acc.get("gen_left", 0)) + gens
+    save_store(d)
+    return web.json_response({"ok": True, "gens": int(acc.get("gen_left", 0)), **wallet_view(acc)})
 
 def detect_base():
     """Определяем публичный адрес сервиса на разных платформах."""
