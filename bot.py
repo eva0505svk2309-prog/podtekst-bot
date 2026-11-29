@@ -6,6 +6,7 @@ from aiogram.filters import CommandStart, Command
 from aiogram.types import (LabeledPrice, InlineKeyboardMarkup, InlineKeyboardButton,
                            WebAppInfo, PreCheckoutQuery, MenuButtonWebApp, ErrorEvent)
 from aiogram.client.default import DefaultBotProperties
+from aiogram.types import BufferedInputFile
 
 BOT_TOKEN  = os.environ["BOT_TOKEN"]
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://podtekst-mz6thc2z.agent.mira.tg").rstrip("/")
@@ -6320,7 +6321,7 @@ async def gen_group_handler(message: types.Message):
     acc["gen_used"] = int(acc.get("gen_used", 0)) + 1
     save_store(d)
     try:
-        await bot.send_photo(chat_id=chat.id, photo=io.BytesIO(data),
+        await bot.send_photo(chat_id=chat.id, photo=BufferedInputFile(data, filename="gen.jpg"),
                              caption=f"🎨 <b>{text[:200]}</b>\n\n"
                                      f"Осталось генераций: {acc['gen_left']}",
                              reply_to_message_id=message.message_id)
