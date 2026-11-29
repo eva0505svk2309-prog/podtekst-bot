@@ -726,6 +726,109 @@ function AD_SRC_Q(){
   }catch(e){}
 })();
 
+/* ===== GATE: подписка на канал обязательна для игры ===== */
+/* Сервер — источник истины: /api/gate проверяет подписку через get_chat_member.
+   Пока подписки нет, игровые API отвечают 403 sub_required, а мы показываем
+   полноэкранный блок. Проверка идёт и на старте, и при возврате из канала. */
+(function(){
+  var SHOWN=0;
+  function overlay(){
+    if(SHOWN&&document.getElementById("ptGate")) return;
+    SHOWN=1;
+    var box=document.createElement("div");
+    box.id="ptGate";
+    box.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;"+
+      "justify-content:center;background:linear-gradient(180deg,#0b1220 0%,#241046 100%);padding:20px;"+
+      "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto";
+    box.innerHTML='<div style="max-width:430px;text-align:center;color:#eaf2ff">'+
+      '<div style="font-size:52px;margin-bottom:8px">🔒</div>'+
+      '<div style="font-size:23px;font-weight:800;margin-bottom:10px">ПОДТЕКСТ</div>'+
+      '<div style="font-size:14px;line-height:1.55;color:#9fb6d4;margin-bottom:18px">'+
+      'Игра открыта для подписчиков канала. Подпишись — и играй:<br>'+
+      '<b style="color:#ffd76a">+50 🪙</b> бонусом, новые челленджи первыми, '+
+      'доступ ко всем уровням.</div>'+
+      '<a id="ptGateGo" href="https://t.me/podtekst_game" '+
+      'style="display:inline-block;padding:16px 34px;border-radius:14px;background:#2b8cf0;'+
+      'color:#fff;font-weight:800;font-size:17px;text-decoration:none">Подписаться на @podtekst_game</a>'+
+      '<div style="margin-top:16px"><button id="ptGateCheck" '+
+      'style="padding:12px 22px;border-radius:12px;border:1px solid #3a4a7a;background:transparent;'+
+      'color:#9fb6d4;font-weight:700;cursor:pointer;font-size:14px">✓ Я подписался — проверить</button></div>'+
+      '<div id="ptGateMsg" style="margin-top:12px;font-size:12px;color:#6f86a6;min-height:16px"></div>'+
+      '</div>';
+    function put(){
+      if(document.body) document.body.appendChild(box);
+      else document.addEventListener("DOMContentLoaded",put);
+    }
+    put();
+    box.querySelector("#ptGateCheck").onclick=function(){
+      var m=document.getElementById("ptGateMsg");
+      if(m) m.textContent="Проверяем…";
+      gateCheck();
+    };
+    box.querySelector("#ptGateGo").onclick=function(){
+      try{ openTG("https://t.me/podtekst_game"); }catch(e){}
+    };
+    document.addEventListener("visibilitychange",function h(){
+      if(!document.hidden){ document.removeEventListener("visibilitychange",h); setTimeout(gateCheck,800); }
+    });
+  }
+  function hide(){ var b=document.getElementById("ptGate"); if(b&&b.parentNode) b.parentNode.removeChild(b); SHOWN=0; }
+
+  function gateCheck(cb){
+    if(!INIT){ if(cb)cb(false); return; }
+    try{
+      fetch(API+"/api/gate",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({init_data:INIT})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(res){
+        var j=res.j||{};
+        if(j.subscribed){ hide(); if(cb)cb(true); return; }
+        var m=document.getElementById("ptGateMsg");
+        if(m) m.textContent=j.check_failed?"Не удалось проверить подписку. Попробуй ещё раз.":
+          "Подписка не найдена. Подпишись и нажми «проверить».";
+        overlay();
+        if(cb)cb(false);
+      })
+      .catch(function(){ var m=document.getElementById("ptGateMsg");
+        if(m) m.textContent="Нет связи с сервером. Проверь интернет."; if(cb)cb(false); });
+    }catch(e){ if(cb)cb(false); }
+  }
+
+  window.PT_GATE_CHECK=gateCheck;
+  window.PT_GATE_HIDE=hide;
+
+  function start(){
+    if(!INIT) return;                 // вне Telegram гейта нет — мост и так зовёт в бота
+    gateCheck(function(ok){
+      if(!ok) overlay();
+    });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start); else start();
+  setTimeout(start,1200);              // страховка: init_data может прийти позже
+})();
+
+/* Игровые API при неподписке отвечают 403 sub_required — показываем гейт. */
+(function(){
+  if(!window.fetch) return;
+  var of=window.fetch;
+  window.fetch=function(u,o){
+    return of.apply(this,arguments).then(function(r){
+      try{
+        var ct=r.headers&&r.headers.get&&r.headers.get("content-type")||"";
+        if(r.status===403&&ct.indexOf("json")>=0){
+          return r.clone().json().then(function(j){
+            if(j&&j.error==="sub_required"){
+              try{ if(window.PT_GATE_CHECK) window.PT_GATE_CHECK(); }catch(e){}
+            }
+            return r;
+          }).catch(function(){ return r; });
+        }
+      }catch(e){}
+      return r;
+    });
+  };
+})();
+
 /* ---------- ad tracking (start_param) ---------- */
 function AD_SRC(){
   try{
