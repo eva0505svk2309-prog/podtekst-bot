@@ -54,6 +54,15 @@ AD_CAMPAIGNS = [
         # единственный партнёрский источник дохода, ставим в приоритет.
         "weight": 3,
     },
+    {
+        "id": "hot",
+        "title": "HOT Wallet — кошелёк, который зарабатывает сам",
+        "text": "20% с начислений активных друзей. Без вложений",
+        "url": os.environ.get("AD_HOT_URL", "https://app.hot-labs.org/link?33670287uu"),
+        "img": "ad-hot.jpg",
+        # Вес 1: партнёрка с второго аккаунта Елены, выплата токеном HOT.
+        "weight": 1,
+    },
     # Bums убран 29.11: рекламный API проекта отдаёт 502, сам продукт не
     # восстановился. Клик по креативу приводил бы в нерабочее приложение
     # и бил по репутации канала. Вернём, когда проект поднимется.
@@ -3930,22 +3939,29 @@ async def api_share_score(request):
     except Exception:
         streak = days = 0
     contest_add_points(d, acc, "share", 15); bp_add_points(d, acc, "share")
+    # Реферальная ссылка приглашённого. Раньше шаринг отдавал ?start=src_share
+    # без payload — приглашённый НЕ засчитывался, виральный цикл был разорван.
+    ref_link = f"https://t.me/{BOT_USERNAME}?start=ref{uid}"
+    share_text = (f"Я набрал {streak} подряд в ПОДТЕКСТЕ — угадываю скрытый смысл "
+                  f"в обычных фразах. Сыграй так же: {ref_link}")
     d.setdefault("_shares", [])
     shares = d["_shares"]
     shares.append({"uid": str(uid), "streak": streak, "days": days,
                     "ts": int(time.time())})
     del shares[:-200]
     save_store(d)
+    # Пустой результат в канал не публикуем: такие посты («0 подряд»)
+    # выглядят как мусор и отталкивают рекламодателей. Игрок получает
+    # ссылку-приглашение, а канал остаётся чистым.
+    if streak <= 0 and days <= 0:
+        return web.json_response({"ok": True, "posted": False, "reason": "empty",
+                                  "link": ref_link, "text": share_text,
+                                  "streak": streak, "days": days})
     txt = (f"🔥 <b>Рекорд в ПОДТЕКСТЕ</b>\n\n"
            f"Серия в квизе: <b>{streak}</b> подряд · заходов: <b>{days}</b> дней\n\n"
            f"А сколько подтекстов разгадаешь ты?\n"
            f"Играть: <a href=\"https://t.me/{BOT_USERNAME}\">@podtekst_game_bot</a>\n\n"
            f"❓ Сомневаешься в трактовке — кидай фразу в бота, разберём.")
-    # Реферальная ссылка приглашённого. Раньше шаринг отдавал ?start=src_share
-    # без payload — приглашённый НЕ засчитывался, виральный цикл был разорван.
-    ref_link = f"https://t.me/{BOT_USERNAME}?start=ref{uid}"
-    share_text = (f"Я набрал {streak} подряд в ПОДТЕКСТЕ — угадываю скрытый смысл "
-                  f"в обычных фразах. Сыграй так же: {ref_link}")
     try:
         await bot.send_message(CHAT_ID, txt, parse_mode="HTML",
                                disable_web_page_preview=True)
@@ -6275,8 +6291,14 @@ async def gen_group_handler(message: types.Message):
     if text.startswith("/"):
         return
     d = load_store()
-    # Автоопределение: первое сообщение в группе задаёт id генератора.
-    d["_gen_chat"] = str(chat.id)
+    # Только явно заданный чат-генератор. Раньше id подхватывался из
+    # первого же сообщения в любой группе, где состоит бот: промпт в
+    # постороннем чате тратил генерацию, а настоящий генератор терялся.
+    gen_id = str(d.get("_gen_chat", "") or "") or GEN_CHAT_ID
+    if GEN_CHAT_ID and str(chat.id) != str(GEN_CHAT_ID):
+        return
+    if not gen_id or str(chat.id) != str(gen_id):
+        return
     uid = message.from_user.id if message.from_user else 0
     acc = acc_of(d, uid)
     left = int(acc.get("gen_left", 0))
