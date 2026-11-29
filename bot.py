@@ -166,7 +166,7 @@ AFF_LINKS = {
 }
 # ID чата, где бот принимает промпты на генерацию. Задаётся переменной
 # окружения: создать группу может только аккаунт человека, бот — не может.
-GEN_CHAT_ID = os.environ.get("GEN_CHAT_ID", "").strip()
+GEN_CHAT_ID = os.environ.get("GEN_CHAT_ID", "").strip() or "-1005947105579"  # чат «ПОДТЕКСТ · Генератор»
 # Прокачка стадии питомца — только за Telegram Stars.
 # Бесплатный путь (XP) медленный: без оплаты питомец растёт сам, и это
 # главная фишка — никто не платит, но никто и не торопится.
@@ -6250,9 +6250,15 @@ async def gen_group_handler(message: types.Message):
         return
     if text.startswith("/"):
         return
+    # Жёсткий фильтр: генератор работает ТОЛЬКО в чате-генераторе.
+    # Раньше чат определялся автоматически по первому сообщению, и бот
+    # вклинивался в генерацию в любых группах, где его упоминали.
+    try:
+        if int(chat.id) != int(GEN_CHAT_ID):
+            return
+    except Exception:
+        return
     d = load_store()
-    # Автоопределение: первое сообщение в группе задаёт id генератора.
-    d["_gen_chat"] = str(chat.id)
     uid = message.from_user.id if message.from_user else 0
     acc = acc_of(d, uid)
     left = int(acc.get("gen_left", 0))
