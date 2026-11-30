@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v7"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v8"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -3566,9 +3566,19 @@ async def api_ads_stats(request):
         s = str(acc.get("src") or "")
         if s:
             players[s] = players.get(s, 0) + 1
+    ads = d.get("_ads", {}) or {}
+    campaigns = {}
+    for cid, row in ads.items():
+        if not isinstance(row, dict):
+            continue
+        shown = int(row.get("shown", 0) or 0)
+        clicks = int(row.get("clicks", 0) or 0)
+        campaigns[cid] = {"shown": shown, "clicks": clicks,
+                          "ctr": round(clicks / shown, 4) if shown else 0.0}
     return web.json_response({"ok": True, "visits_by_source": visits,
                               "players_by_source": players,
                               "total_players": sum(players.values()),
+                              "campaigns": campaigns,
                               "uid": str(uid) if uid else None})
 
 async def api_promo_return(request):
