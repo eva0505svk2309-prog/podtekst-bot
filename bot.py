@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v8"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v9"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -1836,7 +1836,12 @@ def track_visit_source(d, uid, src):
         seen = acc.setdefault("src_seen", [])
         if src and src not in seen and len(seen) < 12:
             seen.append(src)
-        acc["src"] = src or acc.get("src", "")
+        # Первый касание источника не перетираем: раньше acc["src"]
+        # перезаписывался на каждом визите, и игрок «уезжал» в тот канал,
+        # откуда он зашёл последним. Из-за этого 28 визитов с ch_posttest
+        # давали 0 игроков.
+        if src and not acc.get("src"):
+            acc["src"] = src
         p = d.setdefault("_promo", {"clicks": 0, "claims": 0, "by_source": {}})
         bs = p.setdefault("by_source", {})
         bs[src] = int(bs.get(src, 0)) + 1
@@ -3560,12 +3565,18 @@ async def api_ads_stats(request):
     p = d.get("_promo", {}) or {}
     visits = p.get("visits_by_source", {}) or {}
     players = {}
+    players_any = {}
     for u, acc in d.items():
         if not isinstance(acc, dict) or u.startswith("_"):
             continue
         s = str(acc.get("src") or "")
         if s:
             players[s] = players.get(s, 0) + 1
+        # Игрок мог зайти с нескольких меток — считаем его по каждой.
+        for s2 in (acc.get("src_seen") or []):
+            s2 = str(s2 or "")
+            if s2:
+                players_any[s2] = players_any.get(s2, 0) + 1
     ads = d.get("_ads", {}) or {}
     campaigns = {}
     for cid, row in ads.items():
@@ -3577,6 +3588,7 @@ async def api_ads_stats(request):
                           "ctr": round(clicks / shown, 4) if shown else 0.0}
     return web.json_response({"ok": True, "visits_by_source": visits,
                               "players_by_source": players,
+                              "players_by_any_source": players_any,
                               "total_players": sum(players.values()),
                               "campaigns": campaigns,
                               "uid": str(uid) if uid else None})
