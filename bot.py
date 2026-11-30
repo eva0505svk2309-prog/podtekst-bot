@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v9"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v10"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -1834,7 +1834,11 @@ def track_visit_source(d, uid, src):
     try:
         acc = acc_of(d, uid)
         seen = acc.setdefault("src_seen", [])
-        if src and src not in seen and len(seen) < 12:
+        if src and src not in seen:
+            # Больше 12 меток не держим: первый источник игрока должен
+            # остаться в аккаунте, а не вытесняться из списка.
+            if len(seen) >= 12:
+                seen.pop(0)
             seen.append(src)
         # Первый касание источника не перетираем: раньше acc["src"]
         # перезаписывался на каждом визите, и игрок «уезжал» в тот канал,
@@ -1842,11 +1846,16 @@ def track_visit_source(d, uid, src):
         # давали 0 игроков.
         if src and not acc.get("src"):
             acc["src"] = src
-        p = d.setdefault("_promo", {"clicks": 0, "claims": 0, "by_source": {}})
-        bs = p.setdefault("by_source", {})
-        bs[src] = int(bs.get(src, 0)) + 1
-        p["visits_by_source"] = p.get("visits_by_source", {})
+        # Счётчики разведены: клики и визиты больше не пишутся в одно поле.
+        p = d.setdefault("_promo", {"clicks": 0, "claims": 0})
+        p.setdefault("visits_by_source", {})
         p["visits_by_source"][src] = int(p["visits_by_source"].get(src, 0)) + 1
+        p["visits"] = int(p.get("visits", 0)) + 1
+        # Метка, сохранённая при входе в бота, свою задачу выполнила —
+        # убираем, иначе она приклеится к игроку и замаскирует следующий
+        # реальный переход.
+        if acc.get("pending_src"):
+            acc["pending_src"] = ""
     except Exception:
         pass
 
@@ -3252,8 +3261,8 @@ async def api_promo_click(request):
         src = str(body.get("source", "profile"))[:SRC_MAX_LEN]
     except Exception:
         src = "profile"
-    bs = d["_promo"].setdefault("by_source", {})
-    bs[src] = int(bs.get(src, 0)) + 1
+    cb = d["_promo"].setdefault("clicks_by_source", {})
+    cb[src] = int(cb.get(src, 0)) + 1
     save_store(d)
     return web.json_response({"ok": True})
 
@@ -3283,14 +3292,14 @@ async def api_track(request):
         p["clicks"] = int(p.get("clicks", 0)) + 1
     else:
         p["visits"] = int(p.get("visits", 0)) + 1
-    bs = p.setdefault("by_source", {})
-    bs[src] = int(bs.get(src, 0)) + 1
-    vb = p.setdefault("visits_by_source", {})
+    # Счётчики разведены: клики и визиты идут в разные поля, иначе по
+    # одному счётчику нельзя было отличить "увидели рекламу" от "зашли в игру".
     if kind != "click":
+        vb = p.setdefault("visits_by_source", {})
         vb[src] = int(vb.get(src, 0)) + 1
     else:
-        p.setdefault("clicks_by_source", {})
-        p["clicks_by_source"][src] = int(p["clicks_by_source"].get(src, 0)) + 1
+        cb = p.setdefault("clicks_by_source", {})
+        cb[src] = int(cb.get(src, 0)) + 1
     save_store(d)
     return web.json_response({"ok": True, "source": src, "kind": kind})
 
@@ -4099,9 +4108,6 @@ async def api_visit(request):
     if not parts:
         return web.json_response({"error": "bad init_data"}, status=401)
     uid = user_from_init(parts)
-    g = await _gate_response(uid)
-    if g is not None:
-        return g
     if not uid:
         return web.json_response({"error": "no user"}, status=401)
     body_source = ""
@@ -4118,6 +4124,10 @@ async def api_visit(request):
     except Exception:
         pass
     regen_lives(acc)
+    # Источник считаем ДО гейта. Раньше гейт отсекал игрока без подписки на
+    # канал раньше, чем засчитывался визит: реклама оплачивалась, а переход
+    # не попадал ни в visits_by_source, ни в players_by_source.
+    src = ""
     try:
         src = track_source(parts, body_source)
         if not src or src == "direct":
@@ -4125,6 +4135,14 @@ async def api_visit(request):
         track_visit_source(d, uid, src)
     except Exception:
         pass
+    g = await _gate_response(uid)
+    if g is not None:
+        # Гейт отклонил — визит уже засчитан, сохраняем статистику.
+        try:
+            save_store(d)
+        except Exception:
+            pass
+        return g
     is_new, reward, streak, penalty = register_visit(acc)
     visit_drop = 0
     if is_new:
