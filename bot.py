@@ -2919,20 +2919,31 @@ M3_LEVELS = [
     # need — что ещё обязательно нужно сделать, чтобы закрыть уровень:
     #   type — собрать N фигурок этого типа, blocks — сломать N тупиков,
     #   lamps — зажечь N ламп в гирлянде.
-    {"t": 4, "shape": "full",    "blk": 0, "moves": 20, "need": {}},
-    {"t": 4, "shape": "full",    "blk": 0, "moves": 20, "need": {"lamps": 3}},
-    {"t": 4, "shape": "full",    "blk": 0, "moves": 22, "need": {"lamps": 5}},
-    {"t": 5, "shape": "full",    "blk": 0, "moves": 22, "need": {"type": 12, "lamps": 5}},
-    {"t": 5, "shape": "full",    "blk": 4, "moves": 24, "need": {"blocks": 4}},
-    {"t": 5, "shape": "diamond", "blk": 0, "moves": 24, "need": {"type": 15}},
-    {"t": 6, "shape": "full",    "blk": 6, "moves": 26, "need": {"blocks": 6, "lamps": 6}},
-    {"t": 6, "shape": "corner",  "blk": 5, "moves": 26, "need": {"blocks": 5, "type": 18, "lamps": 8}},
-    {"t": 6, "shape": "full",    "blk": 0, "moves": 26, "need": {"type": 16}},
-    {"t": 6, "shape": "full",    "blk": 4, "moves": 26, "need": {"blocks": 4, "type": 14}},
-    {"t": 6, "shape": "diamond", "blk": 6, "moves": 28, "need": {"blocks": 6, "lamps": 6}},
-    {"t": 6, "shape": "corner",  "blk": 6, "moves": 28, "need": {"blocks": 6, "type": 18, "lamps": 8}},
-    {"t": 6, "shape": "full",    "blk": 8, "moves": 28, "need": {"blocks": 8, "lamps": 8}},
-    {"t": 6, "shape": "corner",  "blk": 8, "moves": 30, "need": {"blocks": 8, "type": 20, "lamps": 10}},
+    # Единый источник правды: клиент (index.html M3_LEVELS) должен совпадать.
+    {"t": 4, "shape": "full",     "blk": 0, "moves": 20, "need": {}},
+    {"t": 4, "shape": "full",     "blk": 0, "moves": 20, "need": {"lamps": 3}},
+    {"t": 4, "shape": "full",     "blk": 0, "moves": 22, "need": {"lamps": 5}},
+    {"t": 5, "shape": "full",     "blk": 0, "moves": 22, "need": {"type": 12, "lamps": 5}},
+    {"t": 5, "shape": "full",     "blk": 4, "moves": 24, "need": {"blocks": 4}},
+    {"t": 5, "shape": "diamond",  "blk": 0, "moves": 24, "need": {"type": 15}},
+    {"t": 6, "shape": "full",     "blk": 6, "moves": 26, "need": {"blocks": 6, "lamps": 6}},
+    {"t": 6, "shape": "corner",   "blk": 5, "moves": 26, "need": {"blocks": 5, "type": 18, "lamps": 8}},
+    {"t": 6, "shape": "full",     "blk": 0, "moves": 26, "need": {"type": 16}},
+    {"t": 6, "shape": "full",     "blk": 4, "moves": 26, "need": {"blocks": 4, "type": 14}},
+    {"t": 6, "shape": "diamond",  "blk": 6, "moves": 28, "need": {"blocks": 6, "lamps": 6}},
+    {"t": 6, "shape": "corner",   "blk": 6, "moves": 28, "need": {"blocks": 6, "type": 18, "lamps": 8}},
+    {"t": 6, "shape": "full",     "blk": 8, "moves": 28, "need": {"blocks": 8, "lamps": 8}},
+    {"t": 6, "shape": "corner",   "blk": 8, "moves": 30, "need": {"blocks": 8, "type": 20, "lamps": 10}},
+    {"t": 6, "shape": "full",     "blk": 0, "moves": 26, "need": {"lamps": 10}},
+    {"t": 6, "shape": "diamond",  "blk": 0, "moves": 26, "need": {"type": 20, "lamps": 6}},
+    {"t": 6, "shape": "cross",    "blk": 6, "moves": 28, "need": {"blocks": 6, "lamps": 8}},
+    {"t": 6, "shape": "hourglass","blk": 6, "moves": 28, "need": {"blocks": 6, "type": 18}},
+    {"t": 6, "shape": "full",     "blk": 9, "moves": 28, "need": {"blocks": 9, "lamps": 10}},
+    {"t": 6, "shape": "corner",   "blk": 9, "moves": 30, "need": {"blocks": 9, "type": 20, "lamps": 8}},
+    {"t": 6, "shape": "cross",    "blk": 8, "moves": 30, "need": {"blocks": 8, "lamps": 10}},
+    {"t": 6, "shape": "diamond",  "blk": 8, "moves": 30, "need": {"blocks": 8, "type": 22}},
+    {"t": 6, "shape": "hourglass","blk": 8, "moves": 32, "need": {"blocks": 8, "type": 20, "lamps": 10}},
+    {"t": 6, "shape": "cross",    "blk": 10,"moves": 32, "need": {"blocks": 10, "type": 24, "lamps": 10}},
 ]
 
 def m3_level_cfg(level):
@@ -3053,8 +3064,17 @@ async def api_m3(request):
                 n_types[str(k)[:2]] = max(0, min(9999, int(v)))
         except Exception:
             n_types = {}
-        n_blocks = num("need_blocks", 0, 0, 999)
-        n_lamps  = num("need_lamps", 0, 0, 999)
+        # Клиент шлёт прогресс целей ВНУТРИ need ({type,blocks,lamps}).
+        # Раньше сервер ждал need_blocks/need_lamps верхнего уровня и всегда
+        # получал 0 — уровни с тупиками и лампами нельзя было закрыть.
+        n_blocks = 0
+        n_lamps = 0
+        if isinstance(body.get("need"), dict):
+            n_blocks = num("need_blocks", int(body["need"].get("blocks", 0) or 0), 0, 999)
+            n_lamps = num("need_lamps", int(body["need"].get("lamps", 0) or 0), 0, 999)
+        else:
+            n_blocks = num("need_blocks", 0, 0, 999)
+            n_lamps = num("need_lamps", 0, 0, 999)
         maxcombo = num("maxcombo", 0, 0, 99)
         plays = num("plays", 0, 0, 10 ** 7)
 
