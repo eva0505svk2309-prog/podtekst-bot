@@ -689,8 +689,6 @@ function AD_SRC_Q(){
     var q=new URLSearchParams(location.search);
     var s=q.get("src")||q.get("startapp")||q.get("start_param")||"";
     if(s) return String(s).slice(0,64);
-    s=localStorage.getItem("pt_ad_src")||"";
-    if(s) return String(s).slice(0,64);
     /* Рекламные посты в чужих каналах ведут на Mini App БЕЗ метки (?src=).
        Ссылку в опубликованном посте поменять уже нельзя, но браузер шлёт
        Referer — по нему видно, из какого канала кликнули. Восстанавливаем
@@ -703,6 +701,12 @@ function AD_SRC_Q(){
         if(un!=="s"&&un!=="joinchat"&&un!=="+"&&un!=="share") return "ch_"+un.slice(0,40);
       }
     }
+    /* localStorage — ТОЛЬКО если referer не дал метку. Раньше он стоял выше
+       referer, и игрок, пришедший по новому посту без метки, учитывался
+       по старому каналу от прошлого визита: чужая площадка получала
+       визиты, которых не было. */
+    s=localStorage.getItem("pt_ad_src")||"";
+    if(s) return String(s).slice(0,64);
     return "ad";
   }catch(e){ return "ad"; }
 }
