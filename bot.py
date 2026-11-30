@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v10"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v11"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -2929,35 +2929,30 @@ M3_MAX_MOVES = 20
 M3_GARLAND_MAX = 10
 
 M3_LEVELS = [
-    # t — сколько базовых фигур, shape — форма поля, blk — тупиков, moves — ходы,
-    # need — что ещё обязательно нужно сделать, чтобы закрыть уровень:
-    #   type — собрать N фигурок этого типа, blocks — сломать N тупиков,
-    #   lamps — зажечь N ламп в гирлянде.
-    # Единый источник правды: клиент (index.html M3_LEVELS) должен совпадать.
-    {"t": 4, "shape": "full",     "blk": 0, "moves": 20, "need": {}},
-    {"t": 4, "shape": "full",     "blk": 0, "moves": 20, "need": {"lamps": 3}},
-    {"t": 4, "shape": "full",     "blk": 0, "moves": 22, "need": {"lamps": 5}},
-    {"t": 5, "shape": "full",     "blk": 0, "moves": 22, "need": {"type": 12, "lamps": 5}},
-    {"t": 5, "shape": "full",     "blk": 4, "moves": 24, "need": {"blocks": 4}},
-    {"t": 5, "shape": "diamond",  "blk": 0, "moves": 24, "need": {"type": 15}},
-    {"t": 6, "shape": "full",     "blk": 6, "moves": 26, "need": {"blocks": 6, "lamps": 6}},
-    {"t": 6, "shape": "corner",   "blk": 5, "moves": 26, "need": {"blocks": 5, "type": 18, "lamps": 8}},
-    {"t": 6, "shape": "full",     "blk": 0, "moves": 26, "need": {"type": 16}},
-    {"t": 6, "shape": "full",     "blk": 4, "moves": 26, "need": {"blocks": 4, "type": 14}},
-    {"t": 6, "shape": "diamond",  "blk": 6, "moves": 28, "need": {"blocks": 6, "lamps": 6}},
-    {"t": 6, "shape": "corner",   "blk": 6, "moves": 28, "need": {"blocks": 6, "type": 18, "lamps": 8}},
-    {"t": 6, "shape": "full",     "blk": 8, "moves": 28, "need": {"blocks": 8, "lamps": 8}},
-    {"t": 6, "shape": "corner",   "blk": 8, "moves": 30, "need": {"blocks": 8, "type": 20, "lamps": 10}},
-    {"t": 6, "shape": "full",     "blk": 0, "moves": 26, "need": {"lamps": 10}},
-    {"t": 6, "shape": "diamond",  "blk": 0, "moves": 26, "need": {"type": 20, "lamps": 6}},
-    {"t": 6, "shape": "cross",    "blk": 6, "moves": 28, "need": {"blocks": 6, "lamps": 8}},
-    {"t": 6, "shape": "hourglass","blk": 6, "moves": 28, "need": {"blocks": 6, "type": 18}},
-    {"t": 6, "shape": "full",     "blk": 9, "moves": 28, "need": {"blocks": 9, "lamps": 10}},
-    {"t": 6, "shape": "corner",   "blk": 9, "moves": 30, "need": {"blocks": 9, "type": 20, "lamps": 8}},
-    {"t": 6, "shape": "cross",    "blk": 8, "moves": 30, "need": {"blocks": 8, "lamps": 10}},
-    {"t": 6, "shape": "diamond",  "blk": 8, "moves": 30, "need": {"blocks": 8, "type": 22}},
-    {"t": 6, "shape": "hourglass","blk": 8, "moves": 32, "need": {"blocks": 8, "type": 20, "lamps": 10}},
-    {"t": 6, "shape": "cross",    "blk": 10,"moves": 32, "need": {"blocks": 10, "type": 24, "lamps": 10}},
+    {"t": 4, "shape": "full", "blk": 0, "moves": 30, "goal": 2490, "need": {"type": 25, "lamps": 54}},
+    {"t": 4, "shape": "corner", "blk": 0, "moves": 30, "goal": 1939, "need": {"type": 22, "lamps": 47}},
+    {"t": 4, "shape": "hourglass", "blk": 0, "moves": 30, "goal": 1716, "need": {"type": 20, "lamps": 43}},
+    {"t": 4, "shape": "diamond", "blk": 0, "moves": 30, "goal": 1692, "need": {"type": 20, "lamps": 43}},
+    {"t": 4, "shape": "full", "blk": 0, "moves": 33, "goal": 3078, "need": {"type": 29, "lamps": 64}},
+    {"t": 4, "shape": "corner", "blk": 0, "moves": 33, "goal": 2154, "need": {"type": 24, "lamps": 52}},
+    {"t": 4, "shape": "full", "blk": 0, "moves": 33, "goal": 2727, "need": {"type": 27, "lamps": 61}},
+    {"t": 4, "shape": "corner", "blk": 0, "moves": 33, "goal": 2135, "need": {"type": 24, "lamps": 52}},
+    {"t": 4, "shape": "hourglass", "blk": 0, "moves": 36, "goal": 2029, "need": {"type": 24, "lamps": 52}},
+    {"t": 4, "shape": "diamond", "blk": 0, "moves": 36, "goal": 2120, "need": {"type": 24, "lamps": 52}},
+    {"t": 4, "shape": "full", "blk": 0, "moves": 36, "goal": 3362, "need": {"type": 31, "lamps": 69}},
+    {"t": 4, "shape": "corner", "blk": 0, "moves": 36, "goal": 2453, "need": {"type": 27, "lamps": 58}},
+    {"t": 4, "shape": "full", "blk": 1, "moves": 39, "goal": 3507, "need": {"type": 34, "lamps": 75}},
+    {"t": 4, "shape": "corner", "blk": 1, "moves": 39, "goal": 2367, "need": {"type": 26, "lamps": 57}},
+    {"t": 4, "shape": "hourglass", "blk": 1, "moves": 39, "goal": 2347, "need": {"type": 27, "lamps": 58}},
+    {"t": 4, "shape": "diamond", "blk": 1, "moves": 39, "goal": 2420, "need": {"type": 27, "lamps": 60}},
+    {"t": 4, "shape": "full", "blk": 1, "moves": 42, "goal": 4133, "need": {"type": 38, "lamps": 84}},
+    {"t": 4, "shape": "corner", "blk": 4, "moves": 42, "goal": 2646, "need": {"type": 29, "lamps": 65, "blocks": 1}},
+    {"t": 4, "shape": "full", "blk": 6, "moves": 42, "goal": 3875, "need": {"type": 36, "lamps": 81, "blocks": 1}},
+    {"t": 4, "shape": "corner", "blk": 6, "moves": 42, "goal": 2659, "need": {"type": 29, "lamps": 63, "blocks": 1}},
+    {"t": 4, "shape": "hourglass", "blk": 3, "moves": 45, "goal": 2527, "need": {"type": 29, "lamps": 63, "blocks": 1}},
+    {"t": 4, "shape": "diamond", "blk": 3, "moves": 45, "goal": 2506, "need": {"type": 29, "lamps": 64}},
+    {"t": 4, "shape": "full", "blk": 6, "moves": 45, "goal": 4272, "need": {"type": 39, "lamps": 87, "blocks": 1}},
+    {"t": 4, "shape": "corner", "blk": 3, "moves": 45, "goal": 2858, "need": {"type": 32, "lamps": 70, "blocks": 1}},
 ]
 
 def m3_level_cfg(level):
@@ -2989,6 +2984,13 @@ def m3_goal(level):
         lv = max(1, int(level))
     except Exception:
         lv = 1
+    cfg = m3_level_cfg(lv)
+    try:
+        g = int(cfg.get("goal", 0))
+        if g > 0:
+            return g
+    except Exception:
+        pass
     return int(round(M3_BASE_GOAL * (M3_GOAL_GROWTH ** (lv - 1))))
 
 ACHIEVEMENTS = [
