@@ -2014,16 +2014,26 @@ const M3_LEVELS=[
  {t:4,shape:"full",blk:0,moves:20,need:{lamps:3}},
  {t:4,shape:"full",blk:0,moves:22,need:{lamps:5}},
  {t:5,shape:"full",blk:0,moves:22,need:{type:12,lamps:5}},
- {t:5,shape:"full",blk:4,moves:24,need:{blocks:3}},
- {t:5,shape:"diamond",blk:0,moves:24,need:{type:12}},
- {t:6,shape:"full",blk:6,moves:26,need:{blocks:5,lamps:6}},
- {t:6,shape:"corner",blk:5,moves:26,need:{blocks:4,type:15,lamps:8}},
+ {t:5,shape:"full",blk:4,moves:24,need:{blocks:4}},
+ {t:5,shape:"diamond",blk:0,moves:24,need:{type:15}},
+ {t:6,shape:"full",blk:6,moves:26,need:{blocks:6,lamps:6}},
+ {t:6,shape:"corner",blk:5,moves:26,need:{blocks:5,type:18,lamps:8}},
  {t:6,shape:"full",blk:0,moves:26,need:{type:16}},
- {t:6,shape:"full",blk:4,moves:26,need:{blocks:3,type:12}},
- {t:6,shape:"diamond",blk:6,moves:28,need:{blocks:4,lamps:5}},
- {t:6,shape:"corner",blk:6,moves:28,need:{blocks:5,type:15,lamps:8}},
- {t:6,shape:"full",blk:7,moves:28,need:{blocks:6,lamps:7}},
- {t:6,shape:"corner",blk:7,moves:30,need:{blocks:5,type:15,lamps:8}}
+ {t:6,shape:"full",blk:4,moves:26,need:{blocks:4,type:14}},
+ {t:6,shape:"diamond",blk:6,moves:28,need:{blocks:6,lamps:6}},
+ {t:6,shape:"corner",blk:6,moves:28,need:{blocks:6,type:18,lamps:8}},
+ {t:6,shape:"full",blk:8,moves:28,need:{blocks:8,lamps:8}},
+ {t:6,shape:"corner",blk:8,moves:30,need:{blocks:8,type:20,lamps:10}},
+ {t:6,shape:"full",blk:0,moves:26,need:{lamps:10}},
+ {t:6,shape:"diamond",blk:0,moves:26,need:{type:20,lamps:6}},
+ {t:6,shape:"cross",blk:6,moves:28,need:{blocks:6,lamps:8}},
+ {t:6,shape:"hourglass",blk:6,moves:28,need:{blocks:6,type:18}},
+ {t:6,shape:"full",blk:9,moves:28,need:{blocks:9,lamps:10}},
+ {t:6,shape:"corner",blk:9,moves:30,need:{blocks:9,type:20,lamps:8}},
+ {t:6,shape:"cross",blk:8,moves:30,need:{blocks:8,lamps:10}},
+ {t:6,shape:"diamond",blk:8,moves:30,need:{blocks:8,type:22}},
+ {t:6,shape:"hourglass",blk:8,moves:32,need:{blocks:8,type:20,lamps:10}},
+ {t:6,shape:"cross",blk:10,moves:32,need:{blocks:10,type:24,lamps:10}}
 ];
 let needProg={type:{},blocks:0,lamps:0};
 function needReset(){needProg={type:{},blocks:0,lamps:0};}
@@ -2042,6 +2052,9 @@ function lvlTypeCount(lv){return lvlCfg(lv).t}
 function shapeCols(shape){var cols=[];for(var c=0;c<N;c++){var rows=[];for(var r=0;r<N;r++){
  var ok=true;if(shape==="diamond"){ok=(Math.abs(r-(N-1)/2)+Math.abs(c-(N-1)/2))<=3.6;}
  else if(shape==="corner"){ok=!((r<2&&c<2)||(r>=N-2&&c>=N-2));}
+ else if(shape==="cross"){ /* крест: центральный квадрат + полосы */ok=(r>=2&&r<=3)||(c>=2&&c<=3);}
+ else if(shape==="hourglass"){ /* песочные часы: широкий центр, узкие края */
+  var mid=(N-1)/2;var d=Math.abs(r-mid)+Math.abs(c-mid);ok=d<=3.2;}
  if(ok)rows.push(r)}cols.push(rows)}return cols}
 function isActive(r,c){return !!(curCols&&curCols[c]&&curCols[c].indexOf(r)>=0)}
 function isBlocker(v){return v===BLOCKER}
@@ -2369,7 +2382,7 @@ document.getElementById("mContinue").onclick=async function(){
  b.disabled=false; b.textContent="▶️ Продолжить";
  if(!ok)toast("Сохранённого уровня нет — начинаем новый");
 };
-("mReset").onclick=async function(){
+$("mReset").onclick=async function(){
  /* «Заново» обнуляет и сервер, иначе старый прогресс вернёлся бы при следующем save. */
  try{
   await m3Api("save",{level:(m3&&m3.lvl)||1,score:0,moves:M3_MAX_MOVES,
