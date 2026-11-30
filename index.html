@@ -1286,7 +1286,7 @@ var LOC=(function(){
          m3:{lvl:o.m3.level,score:o.m3.score||0,moves:typeof o.m3.moves==="number"?o.m3.moves:20,
              best:o.m3.best,plays:o.m3.plays,garland:o.m3.garland,lamps:o.m3.lamps||0,
              combo:0,maxcombo:o.m3.maxcombo,total:o.m3.total,cleared:o.m3.cleared||0},
-         goal:Math.round(260*Math.pow(1.30,Math.max(1,o.m3.level)-1))});
+         goal:(function(){var c=lvlCfg(o.m3.level);return c&&c.goal?c.goal:Math.round(260*Math.pow(1.08,Math.max(1,o.m3.level)-1));})()});
       }
       save(o);return Promise.resolve({ok:true,coins:o.coins});
     },
@@ -2014,31 +2014,30 @@ const TYPES=['🎁','🧊','🍬','❄️','🔔','🕯️'];            /* 6 ne
 const SPECIAL={BOMB:6,RAINBOW:7,CANDLE:8,FROST:9};
 const BLOCKER=10;                 /* 🧱 тупиковая фигурка: снимается только сбором рядом */
 const M3_LEVELS=[
- {t:4,shape:"full",blk:0,moves:20,need:{}},
- {t:4,shape:"full",blk:0,moves:20,need:{lamps:3}},
- {t:4,shape:"full",blk:0,moves:22,need:{lamps:5}},
- {t:5,shape:"full",blk:0,moves:22,need:{type:12,lamps:5}},
- {t:5,shape:"full",blk:4,moves:24,need:{blocks:4}},
- {t:5,shape:"diamond",blk:0,moves:24,need:{type:15}},
- {t:6,shape:"full",blk:6,moves:26,need:{blocks:6,lamps:6}},
- {t:6,shape:"corner",blk:5,moves:26,need:{blocks:5,type:18,lamps:8}},
- {t:6,shape:"full",blk:0,moves:26,need:{type:16}},
- {t:6,shape:"full",blk:4,moves:26,need:{blocks:4,type:14}},
- {t:6,shape:"diamond",blk:6,moves:28,need:{blocks:6,lamps:6}},
- {t:6,shape:"corner",blk:6,moves:28,need:{blocks:6,type:18,lamps:8}},
- {t:6,shape:"full",blk:8,moves:28,need:{blocks:8,lamps:8}},
- {t:6,shape:"corner",blk:8,moves:30,need:{blocks:8,type:20,lamps:10}},
- {t:6,shape:"full",blk:0,moves:26,need:{lamps:10}},
- {t:6,shape:"diamond",blk:0,moves:26,need:{type:20,lamps:6}},
- {t:6,shape:"cross",blk:6,moves:28,need:{blocks:6,lamps:8}},
- {t:6,shape:"hourglass",blk:6,moves:28,need:{blocks:6,type:18}},
- {t:6,shape:"full",blk:9,moves:28,need:{blocks:9,lamps:10}},
- {t:6,shape:"corner",blk:9,moves:30,need:{blocks:9,type:20,lamps:8}},
- {t:6,shape:"cross",blk:8,moves:30,need:{blocks:8,lamps:10}},
- {t:6,shape:"diamond",blk:8,moves:30,need:{blocks:8,type:22}},
- {t:6,shape:"hourglass",blk:8,moves:32,need:{blocks:8,type:20,lamps:10}},
- {t:6,shape:"cross",blk:10,moves:32,need:{blocks:10,type:24,lamps:10}}
-];
+ {t: 4, shape: "full", blk: 0, moves: 30, goal: 2490, need: {"type": 25, "lamps": 54}},
+ {t: 4, shape: "corner", blk: 0, moves: 30, goal: 1939, need: {"type": 22, "lamps": 47}},
+ {t: 4, shape: "hourglass", blk: 0, moves: 30, goal: 1716, need: {"type": 20, "lamps": 43}},
+ {t: 4, shape: "diamond", blk: 0, moves: 30, goal: 1692, need: {"type": 20, "lamps": 43}},
+ {t: 4, shape: "full", blk: 0, moves: 33, goal: 3078, need: {"type": 29, "lamps": 64}},
+ {t: 4, shape: "corner", blk: 0, moves: 33, goal: 2154, need: {"type": 24, "lamps": 52}},
+ {t: 4, shape: "full", blk: 0, moves: 33, goal: 2727, need: {"type": 27, "lamps": 61}},
+ {t: 4, shape: "corner", blk: 0, moves: 33, goal: 2135, need: {"type": 24, "lamps": 52}},
+ {t: 4, shape: "hourglass", blk: 0, moves: 36, goal: 2029, need: {"type": 24, "lamps": 52}},
+ {t: 4, shape: "diamond", blk: 0, moves: 36, goal: 2120, need: {"type": 24, "lamps": 52}},
+ {t: 4, shape: "full", blk: 0, moves: 36, goal: 3362, need: {"type": 31, "lamps": 69}},
+ {t: 4, shape: "corner", blk: 0, moves: 36, goal: 2453, need: {"type": 27, "lamps": 58}},
+ {t: 4, shape: "full", blk: 1, moves: 39, goal: 3507, need: {"type": 34, "lamps": 75}},
+ {t: 4, shape: "corner", blk: 1, moves: 39, goal: 2367, need: {"type": 26, "lamps": 57}},
+ {t: 4, shape: "hourglass", blk: 1, moves: 39, goal: 2347, need: {"type": 27, "lamps": 58}},
+ {t: 4, shape: "diamond", blk: 1, moves: 39, goal: 2420, need: {"type": 27, "lamps": 60}},
+ {t: 4, shape: "full", blk: 1, moves: 42, goal: 4133, need: {"type": 38, "lamps": 84}},
+ {t: 4, shape: "corner", blk: 4, moves: 42, goal: 2646, need: {"type": 29, "lamps": 65, "blocks": 1}},
+ {t: 4, shape: "full", blk: 6, moves: 42, goal: 3875, need: {"type": 36, "lamps": 81, "blocks": 1}},
+ {t: 4, shape: "corner", blk: 6, moves: 42, goal: 2659, need: {"type": 29, "lamps": 63, "blocks": 1}},
+ {t: 4, shape: "hourglass", blk: 3, moves: 45, goal: 2527, need: {"type": 29, "lamps": 63, "blocks": 1}},
+ {t: 4, shape: "diamond", blk: 3, moves: 45, goal: 2506, need: {"type": 29, "lamps": 64}},
+ {t: 4, shape: "full", blk: 6, moves: 45, goal: 4272, need: {"type": 39, "lamps": 87, "blocks": 1}},
+ {t: 4, shape: "corner", blk: 3, moves: 45, goal: 2858, need: {"type": 32, "lamps": 70, "blocks": 1}},];
 let needProg={type:{},blocks:0,lamps:0};
 function needReset(){needProg={type:{},blocks:0,lamps:0};}
 function needTypeBest(){var b=0;for(var k in needProg.type){if(needProg.type[k]>b)b=needProg.type[k];}return b;}
@@ -2178,11 +2177,12 @@ function makeBoard(){var tc=lvlTypeCount(m3.lvl||1);var cfg=lvlCfg(m3.lvl||1);
   guard++;
  }while(!hasMove(g)&&guard<120);
  /* если блокеры всё же убили все ходы — убираем их по одному */
- while(!hasMove(g)&&blkLeft>0){blkLeft--;var g2=filled();
+ while(!hasMove(g)&&bset.length>0){bset.pop();blkLeft=bset.length;var g2=filled();
   for(var c3=0;c3<N;c3++)curCols[c3].forEach(function(r){g2[r][c3]=rnd(tc)});
+  for(var b3=0;b3<bset.length;b3++){var pb3=bset[b3].split(",");g2[+pb3[0]][+pb3[1]]=BLOCKER}
   for(let it2=0;it2<60;it2++){const m2=findMatches(g2);if(!m2.size)break;
    m2.forEach(k=>{const pp2=k.split(",");g2[+pp2[0]][+pp2[1]]=rnd(tc)})}
-  if(hasMove(g2))g=g2;}
+  if(hasMove(g2)){g=g2;break}}
  /* Новая доска = новые тупики: сбрасываем прогресс, иначе разбитые
     блокеры с прошлой доски копятся и цель засчитывается "сама". */
  needReset();
@@ -2433,7 +2433,7 @@ const M3_MAX_MOVES=20, GARLAND_MAX_N=10;
 let m3={lvl:1,score:0,moves:20,best:0,plays:0,garland:0,combo:0,maxcombo:0,total:0,cleared:0};
 let achGot=[], newAch=[], lastGoal=400, saveTimer=null, pendingSave=false;
 
-function m3Goal(lv){return Math.round(260*Math.pow(1.08,Math.max(1,lv)-1));}
+function m3Goal(lv){var c=lvlCfg(lv);if(c&&c.goal)return c.goal;return Math.round(260*Math.pow(1.08,Math.max(1,lv)-1));}
 
 async function m3Api(action,extra){
  if(!INIT)return LOC.m3(action,extra);
