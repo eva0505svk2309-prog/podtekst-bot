@@ -688,8 +688,22 @@ function AD_SRC_Q(){
   try{
     var q=new URLSearchParams(location.search);
     var s=q.get("src")||q.get("startapp")||q.get("start_param")||"";
-    if(!s) s=localStorage.getItem("pt_ad_src")||"";
-    return String(s||"ad").slice(0,64);
+    if(s) return String(s).slice(0,64);
+    s=localStorage.getItem("pt_ad_src")||"";
+    if(s) return String(s).slice(0,64);
+    /* Рекламные посты в чужих каналах ведут на Mini App БЕЗ метки (?src=).
+       Ссылку в опубликованном посте поменять уже нельзя, но браузер шлёт
+       Referer — по нему видно, из какого канала кликнули. Восстанавливаем
+       метку оттуда, иначе весь трафик сваливается в общий "ad". */
+    var r=document.referrer||"";
+    if(r){
+      var m=r.match(/t\.me\/(?:s\/)?([A-Za-z0-9_\-]{4,40})/);
+      if(m){
+        var un=m[1];
+        if(un!=="s"&&un!=="joinchat"&&un!=="+"&&un!=="share") return "ch_"+un.slice(0,40);
+      }
+    }
+    return "ad";
   }catch(e){ return "ad"; }
 }
 (function(){
