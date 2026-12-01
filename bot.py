@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v11"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v12"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -1851,6 +1851,14 @@ def track_visit_source(d, uid, src):
         p.setdefault("visits_by_source", {})
         p["visits_by_source"][src] = int(p["visits_by_source"].get(src, 0)) + 1
         p["visits"] = int(p.get("visits", 0)) + 1
+        # Воронка визита: сколько переходов реально стали новыми игроками.
+        # Раньше визит и игрок считались отдельно, и потеря 27 из 28 визитов
+        # с ch_posttest была видна только как «есть визиты, нет игроков» —
+        # без причины. Теперь причина в счётчиках: new_players_by_source,
+        # gate_blocks_by_source (не подписан на канал) и errors_by_source.
+        p.setdefault("new_players_by_source", {})
+        p.setdefault("gate_blocks_by_source", {})
+        p.setdefault("visit_errors_by_source", {})
         # Метка, сохранённая при входе в бота, свою задачу выполнила —
         # убираем, иначе она приклеится к игроку и замаскирует следующий
         # реальный переход.
@@ -3598,6 +3606,9 @@ async def api_ads_stats(request):
         campaigns[cid] = {"shown": shown, "clicks": clicks,
                           "ctr": round(clicks / shown, 4) if shown else 0.0}
     return web.json_response({"ok": True, "visits_by_source": visits,
+                              "new_players_by_source": p.get("new_players_by_source", {}) or {},
+                              "gate_blocks_by_source": p.get("gate_blocks_by_source", {}) or {},
+                              "visit_errors_by_source": p.get("visit_errors_by_source", {}) or {},
                               "players_by_source": players,
                               "players_by_any_source": players_any,
                               "total_players": sum(players.values()),
@@ -4117,7 +4128,9 @@ async def api_visit(request):
         body_source = str(body.get("source") or "")
     except Exception:
         body_source = ""
-    d = load_store(); acc = acc_of(d, uid)
+    d = load_store()
+    is_new_player = str(uid) not in d
+    acc = acc_of(d, uid)
     try:
         u = json.loads(parts.get("user", "{}"))
         fn = str(u.get("first_name") or "")[:28]
@@ -4135,10 +4148,25 @@ async def api_visit(request):
         if not src or src == "direct":
             src = str(acc.get("pending_src") or "") or src
         track_visit_source(d, uid, src)
+        if is_new_player:
+            pr = d.setdefault("_promo", {})
+            nb = pr.setdefault("new_players_by_source", {})
+            nb[src] = int(nb.get(src, 0)) + 1
     except Exception:
-        pass
+        try:
+            pr = d.setdefault("_promo", {})
+            eb = pr.setdefault("visit_errors_by_source", {})
+            eb[src or "unknown"] = int(eb.get(src or "unknown", 0)) + 1
+        except Exception:
+            pass
     g = await _gate_response(uid)
     if g is not None:
+        try:
+            pr = d.setdefault("_promo", {})
+            gb = pr.setdefault("gate_blocks_by_source", {})
+            gb[src or "unknown"] = int(gb.get(src or "unknown", 0)) + 1
+        except Exception:
+            pass
         # Гейт отклонил — визит уже засчитан, сохраняем статистику.
         try:
             save_store(d)
