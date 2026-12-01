@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v12"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v13"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -67,9 +67,17 @@ AD_CAMPAIGNS = [
 ]
 AD_DEFAULT_IMG = "house-ad.jpg"
 AD_CLICK_BONUS = 25      # 🪙 игроку за просмотр рекламы (это же rewarded-слот)
-AD_VIEW_SHARDS = 3       # +0.3 звезды осколками за просмотр рекламы (в окне).
-                      # 3 units стоят $0.0017, средний rewarded-показ приносит
-                      # $0.0051 -> плюс $0.0034 на показ (анализ 27.11)
+AD_VIEW_SHARDS = 1       # +0.1 звезды осколками за просмотр рекламы (в окне).
+                      # Экономика пересчитана 01.12: осколок-десятая стоит
+                      # ~$0.0013 (10 осколков = звезда по $0.013 — цена вывода
+                      # через Fragment). Значит 3 units = $0.0039 за показ, а
+                      # гарантированный доход с rewarded-слота в Mini App —
+                      # минимум CPM 1.70 USD₮ = $0.0017 за показ. Старые 3
+                      # units давали убыток ~$0.0022 на каждом показе.
+                      # Теперь 1 unit = $0.0013 < $0.0017 — слот в плюсе,
+                      # хоть и тонко. Клик по Mira (AD_MIRA_SHARDS = 10)
+                      # остаётся: там доход от реферала, а не от показа.
+AD_VIEW_SHARDS_TIER = {"payer": 2, "premium": 3}  # вкладчикам чуть больше
 AD_MIRA_SHARDS = 10      # +1 звезда осколками за клик именно по Mira
 AD_CLICK_SHARDS = 3      # +0.3 звезды осколками за клик по любой рекламе
 MISS_PENALTY_PCT = 10      # % от монет за пропуск дня (фишка Major)
@@ -3859,10 +3867,8 @@ async def api_ad_reward(request):
     # по-прежнему (бустер не отменяет рекламу), но получает больше.
     tier = shard_tier(acc)
     ad_units = AD_VIEW_SHARDS
-    if tier == "payer":
-        ad_units = int(ad_units * 1.5)      # 4 units
-    elif tier == "premium":
-        ad_units = int(ad_units * 2.0)      # 6 units
+    if tier in AD_VIEW_SHARDS_TIER:
+        ad_units = AD_VIEW_SHARDS_TIER[tier]
     # Осколки за рекламу капают ТОЛЬКО в звёздное окно. Так окно работает
     # как повод вернуться: монеты игрок получит сразу, а за осколками
     # придёт в выбранное время (пн-чт 18:00-19:00, пт 18:00-20:00,
