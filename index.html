@@ -555,7 +555,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
    <button id="promoClaim" style="white-space:nowrap">+50 🪙</button>
   </div>
   <div class="small" style="margin-top:7px" id="promoNote">Бонус придёт сам, как только вернёшься в игру. Один раз.</div>
-  <div style="margin-top:9px"><button id="adBtn" style="width:100%">🎬 Посмотреть рекламу — +25 🪙 и +0.3 ⭐</button></div>
+  <div style="margin-top:9px"><button id="adBtn" style="width:100%">🎬 Посмотреть рекламу — +25 🪙 и +0.1 ⭐</button></div>
   <div id="adOverlay" style="display:none;position:fixed;inset:0;background:rgba(6,2,16,.94);z-index:9999;align-items:center;justify-content:center;padding:18px;flex-direction:column">
    <div style="max-width:420px;width:100%">
     <div id="adClick" style="cursor:pointer;position:relative;border-radius:16px;overflow:hidden">
@@ -1152,12 +1152,12 @@ var LOC=(function(){
          Без них кнопки «Посмотреть рекламу» и «Вызвать» выглядели сломанными
          при открытии игры вне Telegram. Контракты повторяют серверные. --- */
       if(path==="/api/ad/reward"){
-        /* Офлайн: 25 монет и 3 осколка (0.3 звезды) за просмотр. */
+        /* Офлайн: 25 монет и 1 осколок (0.1 звезды) за просмотр. */
         var t2=day();
         o.adSeen=o.adSeen||{};o.adSeen[t2]=o.adSeen[t2]||0;
         if(o.adSeen[t2]>=5){ return Promise.resolve({ok:false,error:"ad limit",coins:o.coins,lives:o.lives}); }
         o.adSeen[t2]++;o.coins+=25;
-        o.shards=(o.shards||0)+3;
+        o.shards=(o.shards||0)+1;
         save(o);
         return Promise.resolve({ok:true,reward:25,shards:3,left:5-o.adSeen[t2],coins:o.coins,lives:o.lives,streak:o.streak,best:o.best,level:o.level,shards_total:o.shards});
       }
@@ -2702,7 +2702,7 @@ function initReferral(){
  /* Бонус начисляется автоматически при возврате из Mira.
     Раньше игрок уходил к Mira и терял 50 монет: вспомнить про кнопку почти невозможно. */
  try{checkPromoReturn();}catch(e){}
- /* Rewarded-реклама: +25 🪙 и +0.3 звезды осколками за просмотр, лимит 5 в день (лимит держит сервер). */
+ /* Rewarded-реклама: +25 🪙 и +0.1 звезды осколками за просмотр, лимит 5 в день (лимит держит сервер). */
  var ad=$("adBtn"), adOv=$("adOverlay"), adCnt=$("adCount"), adSub=$("adSub"), adImg=$("adImg");
  var adTitle=$("adTitle"), adCta=$("adCta"), adClick=$("adClick");
  var adCur=null;          /* текущая кампания */
@@ -2749,7 +2749,7 @@ function initReferral(){
   adOv.style.display="flex";
   var left=5;
   if(adCnt) adCnt.textContent="Реклама через "+left+"…";
-  if(adSub) adSub.textContent="Досмотри до конца — получишь +25 🪙 и 0.3 звезды осколками";
+  if(adSub) adSub.textContent="Досмотри до конца — получишь +25 🪙 и 0.1 звезды осколками";
   await new Promise(function(res){ var tm=setInterval(function(){
     left--; if(adCnt) adCnt.textContent=left>0?("Реклама через "+left+"…"):"Можно забирать монеты!";
     if(left<=0){clearInterval(tm);res();}
