@@ -968,6 +968,8 @@ var LOC=(function(){
       if(action==="quiz"){
         /* Верный ответ -> +30 очков сезонного билета (как на сервере). */
         if(extra&&extra.good)bpAdd(30);
+        /* Офлайн: питомцу +12 XP (как на сервере). */
+        if(extra&&extra.good){o.pet=o.pet||{hatch:0,stage:1,xp:0,species:"",hunger:70,happiness:70,hygiene:70,energy:70,shields:1,cd:{}};o.pet.xp=(o.pet.xp||0)+12;}
         sync();save(o);
         return Promise.resolve({ok:true,coins:o.coins,streak:o.streak});
       }
@@ -1191,7 +1193,8 @@ var LOC=(function(){
         var SPECIES=[{id:"cat",name:"Кот",emoji:"🐱"},{id:"fox",name:"Лис",emoji:"🦊"},{id:"dragon",name:"Дракон",emoji:"🐉"},{id:"eagle",name:"Орёл",emoji:"🦅"}];
         var act=body.action||"state";
         function pview(){
-          var st=1;for(var k=0;k<STAGES.length;k++){if(P.xp>=STAGES[k].xp)st=k+1;}
+          var st=1;
+          if(P.species){ for(var k=0;k<STAGES.length;k++){if(P.xp>=STAGES[k].xp)st=k+1;} }
           var sp=null;for(var k2=0;k2<SPECIES.length;k2++){if(SPECIES[k2].id===P.species)sp=SPECIES[k2];}
           var nxt=st<STAGES.length?STAGES[st].xp:null;
           return {stage:st,stage_name:STAGES[st-1].name,stage_emoji:STAGES[st-1].emoji,xp:P.xp,next_xp:nxt,
@@ -1275,6 +1278,9 @@ var LOC=(function(){
         o.best=o.m3.best;o.level=o.m3.level;
         o.bp=o.bp||{coins:0,level:1,claimed:[]};
         o.bp.coins=(o.bp.coins||0)+20;
+        /* Офлайн: питомцу +30 XP за пройденный уровень (как на сервере). */
+        o.pet=o.pet||{hatch:0,stage:1,xp:0,species:"",hunger:70,happiness:70,hygiene:70,energy:70,shields:1,cd:{}};
+        o.pet.xp=(o.pet.xp||0)+30;
         var LV2=[0,500,1200,2500,4500,7000,10000],lv2=1;
         for(var bi2=0;bi2<LV2.length;bi2++){if(o.bp.coins>=LV2[bi2])lv2=bi2+1;}
         o.bp.level=lv2;
@@ -1990,6 +1996,8 @@ async function pick(k,btn){
     if(typeof j.coins==="number"){S.coins=j.coins;S.lives=j.lives;S.streak=j.streak;S.best=j.best;S.lvl=j.level;paint();}
     if(typeof j.shards==="number"){S.shards=j.shards;paint();}
     if(j.drop){shardToast(j.drop,j.drop_reason);}
+    if(j.pet){ PET = j.pet; renderPet(); }
+    else refreshPet();
   }catch(e){toast("Нет связи с сервером");}
 }
 $("qNext").onclick=()=>loadQuestion("random");
@@ -2511,6 +2519,8 @@ async function flushSave(){
  if(j&&j.levelup){
   endLevel(true);
  }
+ if(j&&j.pet){ PET = j.pet; renderPet(); }
+ else refreshPet();
  renderProfile();
 }
 
@@ -2984,6 +2994,12 @@ async function initPet(){
   }catch(e){}
  }catch(e){}
 }
+async function refreshPet(){
+ try{
+  const j = await api2("/api/pet", {action:"state"});
+  if(j && j.pet){ PET = j.pet; renderPet(); }
+ }catch(e){}
+}
 function renderPet(){
  if(!PET) return;
  const t = document.getElementById("petTitle"), st = document.getElementById("petStage"),
@@ -2994,7 +3010,7 @@ function renderPet(){
    st.textContent = "Покрути яйцо "+PET.hatch+"/"+PET.need_hatch;
    em.textContent = "🥚"; em.style.cursor = "pointer";
    em.onclick = hatchPet;
-   xp.textContent = "Тапни по яйцу, чтобы вылупиться";
+   xp.textContent = "Тапни по яйцу, чтобы вылупиться" + (PET.xp ? " · накоплено XP: " + PET.xp : "");
    pw.textContent = "сила 0";
    document.getElementById("petBars").innerHTML = "";
    document.getElementById("petActions").innerHTML = "";
