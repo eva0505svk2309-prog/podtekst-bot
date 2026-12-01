@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v13"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v14"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -2878,7 +2878,7 @@ async def api_answer(request):
         acc["streak"] += 1
         tourney_add(d, acc, 10)
         contest_add_points(d, acc, "quiz", 10); bp_add_points(d, acc, "quiz")
-        pet_add_xp(d, acc, "quiz")
+        _pet_stage_new = pet_add_xp(d, acc, "quiz")
         acc["quiz_streak"] = int(acc.get("quiz_streak", 0)) + 1
         # Порог активации реферала: 3 квиза у приглашённого.
         _rp = acc.get("ref_pending")
@@ -2933,6 +2933,7 @@ async def api_answer(request):
     return web.json_response({"ok": True, "correct": good, "answer": q["o"][q["c"]],
                               "hint": q["h"], "drop": int(drop_units),
                               "drop_reason": _drop_reason_text(drop_reason),
+                              "pet": pet_view(acc),
                               **bp_state(acc), **wallet_view(acc)})
 
 
@@ -3190,6 +3191,7 @@ async def api_m3(request):
                                       "need": nd,
                                       "reward": 30 + stars * 20, "drop": int(m3_drop),
                                       "drop_reason": _drop_reason_text(m3_reason),
+                                      "pet": pet_view(acc),
                                       **wallet_view(acc), **m3_view(acc)})
 
         if combo >= 5: unlock(acc, "combo5")
@@ -4192,6 +4194,7 @@ async def api_visit(request):
     save_store(d)
     return web.json_response({"ok": True, "new_day": is_new, "reward": reward,
                               "streak": streak, "penalty": penalty,
+                              "pet": pet_view(acc),
                               "drop": int(visit_drop),
                               **wallet_view(acc),
                               **retention_view(acc), **m3_view(acc)})
@@ -5367,7 +5370,8 @@ def pet_power(p, acc=None):
 def pet_view(acc):
     p = pet_acc(acc)
     pet_decay(p)
-    stage = pet_stage_for(int(p.get("xp", 0)), bool(p.get("species")))
+    hatched = bool(p.get("species"))
+    stage = pet_stage_for(int(p.get("xp", 0)), hatched) if hatched else 1
     p["stage"] = stage
     sp = None
     for s in PET_SPECIES:
@@ -5379,7 +5383,8 @@ def pet_view(acc):
             "stage_emoji": PET_STAGES[stage - 1]["emoji"],
             "xp": int(p.get("xp", 0)),
             "next_xp": nxt,
-            "hatched": bool(p.get("species")),
+            "hatched": hatched,
+            "xp_while_egg": (not hatched) and int(p.get("xp", 0)) > 0,
             "hatch": int(p.get("hatch", 0)),
             "need_hatch": PET_HATCH_TAPS,
             "species": sp,
@@ -5409,6 +5414,10 @@ def pet_add_xp(d, acc, kind, amount=None):
         return 0
     p = pet_acc(acc)
     if not p.get("species"):
+        # Питомец ещё в яйце, но опыт уже капает: копим его в запас, чтобы
+        # вылупившийся сразу получил первые ступени. Раньше XP просто
+        # сгорал, пока питомец не вылупился, — выглядело как «опыт не идёт».
+        p["xp"] = int(p.get("xp", 0)) + int(pts)
         return 0
     old = pet_stage_for(int(p.get("xp", 0)), bool(p.get("species")))
     p["xp"] = int(p.get("xp", 0)) + int(pts)
@@ -5486,8 +5495,8 @@ async def api_pet(request):
         if p["hatch"] >= PET_HATCH_TAPS:
             sp = _pet_roll_species()
             p["species"] = sp["id"]
-            p["stage"] = 1
-            p["xp"] = 0
+            # XP, накопленный в яйце, не сгорает: сразу применяем к стадии.
+            p["stage"] = pet_stage_for(int(p.get("xp", 0)), True)
             save_store(d)
             return web.json_response({"ok": True, "hatched": True, "species": sp,
                                       "pet": pet_view(acc), **wallet_view(acc)})
