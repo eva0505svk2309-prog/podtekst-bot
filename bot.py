@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v15-match3-v4"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v16-match3-v4"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -6163,6 +6163,8 @@ def build_app(include_webhook=False):
     if include_webhook:
         app.router.add_post("/tg/{token}", webhook_handler)
     app.router.add_get("/health", lambda r: web.Response(text="ok"))
+    app.router.add_get("/", lambda r: web.FileResponse(os.path.join(os.path.dirname(__file__), "index.html")))
+    app.router.add_get("/app", lambda r: web.FileResponse(os.path.join(os.path.dirname(__file__), "index.html")))
     # Публичный маркер сборки: видно, какой коммит реально едет в проде.
     # Без него нельзя отличить новый деплой от старого процесса.
     async def api_build(request):
