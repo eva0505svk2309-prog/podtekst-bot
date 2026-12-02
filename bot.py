@@ -107,7 +107,8 @@ CHAT_ID    = os.environ.get("CHANNEL_CHAT_ID", "-1004469511755")
 VPN_API = os.environ.get("VPN_API", "https://vpn-bot-production-8de0ead2.up.railway.app").rstrip("/")
 VPN_ADMIN_TOKEN = os.environ.get("VPN_ADMIN_TOKEN", "").strip()
 VPN_BOT = os.environ.get("VPN_BOT", "zashishchenny_dostup_bot").lstrip("@")
-VPN_CHANNEL_CHAT_ID = os.environ.get("VPN_CHANNEL_CHAT_ID", "-1005947105579").strip()
+VPN_CHANNEL_CHAT_ID = os.environ.get("VPN_CHANNEL_CHAT_ID", "-1006013074776").strip()
+VPN_CHANNEL_IDS = [c for c in (VPN_CHANNEL_CHAT_ID, os.environ.get("VPN_CHANNEL_ID_2", "-1005971019585").strip()) if c]
 VPN_CHANNEL_URL = os.environ.get("VPN_CHANNEL_URL", "https://t.me/zashishchenny_dostup_official")
 VPN_REWARD_DAYS = int(os.environ.get("VPN_REWARD_DAYS", "1"))
 
@@ -3946,8 +3947,12 @@ async def api_vpn_reward(request):
     uid = user_from_init(parts)
     if not uid:
         return web.json_response({"error": "no user"}, status=401)
-    pod_ok, vpn_ok = await asyncio.gather(_is_member(CHAT_ID, uid),
-                                          _is_member(VPN_CHANNEL_CHAT_ID, uid))
+    pod_ok = await _is_member(CHAT_ID, uid)
+    vpn_ok = False
+    for _cid in VPN_CHANNEL_IDS:
+        if await _is_member(_cid, uid):
+            vpn_ok = True
+            break
     if not (pod_ok and vpn_ok):
         return web.json_response({"ok": True, "eligible": False,
                                   "podtekst_subscribed": pod_ok,
