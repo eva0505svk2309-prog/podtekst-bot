@@ -3634,10 +3634,27 @@ async def api_ads_stats(request):
         clicks = int(row.get("clicks", 0) or 0)
         campaigns[cid] = {"shown": shown, "clicks": clicks,
                           "ctr": round(clicks / shown, 4) if shown else 0.0}
+    new_players = p.get("new_players_by_source", {}) or {}
+    gate_blocks = p.get("gate_blocks_by_source", {}) or {}
+    visit_errors = p.get("visit_errors_by_source", {}) or {}
+    sources = set(visits) | set(new_players) | set(gate_blocks) | set(visit_errors) | set(players) | set(players_any)
+    funnel = {}
+    for source in sorted(sources):
+        v = int(visits.get(source, 0) or 0)
+        n = int(new_players.get(source, 0) or 0)
+        g = int(gate_blocks.get(source, 0) or 0)
+        er = int(visit_errors.get(source, 0) or 0)
+        funnel[source] = {
+            "visits": v, "new_players": n, "gate_blocks": g, "errors": er,
+            "conversion": round(n / v, 4) if v else 0.0,
+            "dropoff": max(0, v - n),
+            "dropoff_rate": round(max(0, v - n) / v, 4) if v else 0.0,
+        }
     return web.json_response({"ok": True, "visits_by_source": visits,
-                              "new_players_by_source": p.get("new_players_by_source", {}) or {},
-                              "gate_blocks_by_source": p.get("gate_blocks_by_source", {}) or {},
-                              "visit_errors_by_source": p.get("visit_errors_by_source", {}) or {},
+                              "new_players_by_source": new_players,
+                              "gate_blocks_by_source": gate_blocks,
+                              "visit_errors_by_source": visit_errors,
+                              "funnel_by_source": funnel,
                               "players_by_source": players,
                               "players_by_any_source": players_any,
                               "total_players": sum(players.values()),
