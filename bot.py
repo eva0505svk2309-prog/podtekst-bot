@@ -3911,6 +3911,28 @@ async def api_ad_reward(request):
                               "shards_today": shard_windows_text(),
                               "left": 5 - n - 1, **wallet_view(acc)})
 
+async def _vpn_member(uid):
+    """Подписан ли игрок на каналы VPN-сервиса.
+
+    Бот ПОДТЕКСТ не состоит в VPN-каналах, поэтому проверяем через админ-эндпоинт VPN-бота.
+    """
+    if not VPN_ADMIN_TOKEN:
+        return False
+    q = urllib.parse.urlencode({"uid": uid})
+    req = urllib.request.Request(VPN_API + "/api/member/check?" + q,
+        headers={"Authorization": "Bearer " + VPN_ADMIN_TOKEN,
+                 "X-Admin-Token": VPN_ADMIN_TOKEN})
+    def _call():
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read().decode("utf-8"))
+    try:
+        data = await asyncio.to_thread(_call)
+        return bool(data.get("subscribed"))
+    except Exception as e:
+        logging.info("vpn member check uid=%s: %s", uid, e)
+        return False
+
+
 async def _is_member(chat_id, uid):
     try:
         m = await bot.get_chat_member(chat_id, uid)
@@ -3948,11 +3970,7 @@ async def api_vpn_reward(request):
     if not uid:
         return web.json_response({"error": "no user"}, status=401)
     pod_ok = await _is_member(CHAT_ID, uid)
-    vpn_ok = False
-    for _cid in VPN_CHANNEL_IDS:
-        if await _is_member(_cid, uid):
-            vpn_ok = True
-            break
+    vpn_ok = await _vpn_member(uid)
     if not (pod_ok and vpn_ok):
         return web.json_response({"ok": True, "eligible": False,
                                   "podtekst_subscribed": pod_ok,
