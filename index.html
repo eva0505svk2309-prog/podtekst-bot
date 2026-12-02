@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta name="app-version" content="v3.5">
+<meta name="app-version" content="v4.0">
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ПОДТЕКСТ</title>
+<title>ПОДТЕКСТ — Match-3</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -329,11 +329,11 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
    <div id="flash"></div>
    <div id="banner"></div>
   </div>
-  <div class="hint" id="m3hint">Собери гирлянду — 10 ламп и бонус!</div>
+  <div class="hint" id="m3hint">Собирай 4–5 фишек: создавай ракеты и радугу. Комбинируй спецфишки!</div>
  </div>
  <div class="row">
   <button id="mMove">+5 ходов · 50 🪙</button>
-  <button id="mShuffle">Перемешать · 30 🪙</button>
+  <button id="mShuffle">Честная перетасовка · 30 🪙</button>
   <button id="mLife">+1 жизнь · 200 ⭐</button>
  </div>
  <div class="row">
@@ -344,6 +344,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
  </div>
 </section>
 
+<div class="card" id="vpnRewardCard" style="margin:10px 0;background:linear-gradient(135deg,#10233f,#16284f);border:1px solid #4dc3ff55"><b>🎁 Бонус игроку: 1 день защищённого доступа</b><div style="font-size:12px;color:#a9bdd8;margin:6px 0">Подпишись на оба наших канала и забери подарок один раз.</div><div class="row"><button onclick="openLink(CHANNEL)">Канал ПОДТЕКСТ</button><button onclick="openLink('https://t.me/zashishchenny_dostup_official')">Канал доступа</button></div><button id="vpnRewardBtn" class="pri" style="width:100%;margin-top:7px">Проверить и получить</button><div id="vpnRewardNote" style="font-size:12px;color:#9fb6d4;margin-top:6px"></div></div>
 <div id="visitPop"><div class="t">+20 🪙</div><div class="s">День 1 подряд</div></div>
 <!-- CARDS + TOURNEY -->
 <section class="view" id="v-cards">
@@ -2016,7 +2017,7 @@ $("qDaily").onclick=async()=>{
 };
 
 
-/* ---------- MATCH3 v3 (NEW YEAR + 25th FRAME + GARLAND) ---------- */
+/* ---------- MATCH3 v4: special combos + fair board + 100 levels ---------- */
 const N=6;
 const TYPES=['🎁','🧊','🍬','❄️','🔔','🕯️'];            /* 6 new-year tiles */
 const SPECIAL={BOMB:6,RAINBOW:7,CANDLE:8,FROST:9};
@@ -2046,6 +2047,13 @@ const M3_LEVELS=[
  {t: 4, shape: "diamond", blk: 3, moves: 45, goal: 2506, need: {"type": 29, "lamps": 64}},
  {t: 4, shape: "full", blk: 6, moves: 45, goal: 4272, need: {"type": 39, "lamps": 87, "blocks": 1}},
  {t: 4, shape: "corner", blk: 3, moves: 45, goal: 2858, need: {"type": 32, "lamps": 70, "blocks": 1}},];
+function generatedLevel(lv){
+ const base=M3_LEVELS[(lv-1)%M3_LEVELS.length],chapter=Math.floor((lv-1)/10),rest=lv%10===1,boss=lv%10===0,hard=lv%5===0&&!rest;
+ const mult=1+chapter*.14+(hard?.08:0)+(boss?.12:0),need=Object.assign({},base.need||{});
+ Object.keys(need).forEach(k=>need[k]=Math.max(1,Math.round(need[k]*mult)));
+ return {t:Math.min(6,4+Math.floor((lv-1)/30)),shape:base.shape||"full",blk:Math.min(8,(base.blk||0)+Math.floor(chapter/3)+(boss?1:0)),moves:Math.max(24,Math.min(48,(base.moves||30)-Math.floor(chapter/2)+(rest?4:0))),goal:Math.round((base.goal||1600)*mult),need:need};
+}
+const M3_TOTAL_LEVELS=100;
 let needProg={type:{},blocks:0,lamps:0};
 function needReset(){needProg={type:{},blocks:0,lamps:0};}
 function needTypeBest(){var b=0;for(var k in needProg.type){if(needProg.type[k]>b)b=needProg.type[k];}return b;}
@@ -2058,7 +2066,7 @@ function needSatisfied(){
 }
 let curCfg=null,curCols=null,blkLeft=0;
 function ensureCfg(lv){curCfg=lvlCfg(lv||1);curCols=shapeCols(curCfg.shape);return curCfg}
-function lvlCfg(lv){var i=Math.max(0,Math.min(M3_LEVELS.length-1,(Number(lv)||1)-1));return M3_LEVELS[i]}
+function lvlCfg(lv){lv=Math.max(1,Math.min(M3_TOTAL_LEVELS,parseInt(lv||1,10)));return ensureCfg(lv<=M3_LEVELS.length?M3_LEVELS[lv-1]:generatedLevel(lv));}
 function lvlTypeCount(lv){return lvlCfg(lv).t}
 function shapeCols(shape){var cols=[];for(var c=0;c<N;c++){var rows=[];for(var r=0;r<N;r++){
  var ok=true;if(shape==="diamond"){ok=(Math.abs(r-(N-1)/2)+Math.abs(c-(N-1)/2))<=3.6;}
@@ -2083,6 +2091,9 @@ function filled(){const g=[];for(let r=0;r<N;r++){g.push([]);for(let c=0;c<N;c++
 function isSpecial(v){return v>=SPECIAL.BOMB&&v<=SPECIAL.FROST}
 function isBlocker(v){return v===BLOCKER}
 function activeCount(){if(!curCols)return N*N;var k=0;for(var c=0;c<N;c++)k+=curCols[c].length;return k}
+function matchRuns(g){const runs=[];for(let r=0;r<N;r++){let st=0;for(let c=1;c<=N;c++){let same=c<N&&g[r][c]===g[r][c-1]&&g[r][c]>=0&&!isSpecial(g[r][c])&&!isBlocker(g[r][c]);if(!same){if(c-st>=3)runs.push({dir:"h",r:r,c:st,len:c-st,val:g[r][st]});st=c;}}}for(let c=0;c<N;c++){let st=0;for(let r=1;r<=N;r++){let same=r<N&&g[r][c]===g[r-1][c]&&g[r][c]>=0&&!isSpecial(g[r][c])&&!isBlocker(g[r][c]);if(!same){if(r-st>=3)runs.push({dir:"v",r:st,c:c,len:r-st,val:g[st][c]});st=r;}}}return runs;}
+function specialFromRuns(g,pref){let best=null;matchRuns(g).forEach(x=>{if(!best||x.len>best.len)best=x});if(!best||best.len<4)return null;let r=best.r+(best.dir==="v"?Math.floor(best.len/2):0),c=best.c+(best.dir==="h"?Math.floor(best.len/2):0);if(pref&&((best.dir==="h"&&pref.r===best.r&&pref.c>=best.c&&pref.c<best.c+best.len)||(best.dir==="v"&&pref.c===best.c&&pref.r>=best.r&&pref.r<best.r+best.len))){r=pref.r;c=pref.c}return {r:r,c:c,v:best.len>=5?SPECIAL.RAINBOW:(best.dir==="h"?SPECIAL.CANDLE:SPECIAL.FROST)};}
+function specialBlast(v,r,c,target){const out=new Set([r+","+c]);if(v===SPECIAL.CANDLE)for(let x=0;x<N;x++)if(isActive(r,x))out.add(r+","+x);else if(v===SPECIAL.FROST)for(let x=0;x<N;x++)if(isActive(x,c))out.add(x+","+c);else if(v===SPECIAL.BOMB)for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if(rr>=0&&cc>=0&&rr<N&&cc<N&&isActive(rr,cc))out.add(rr+","+cc);else if(v===SPECIAL.RAINBOW){let col=target>=0&&target<TYPES.length?target:-1;if(col<0)for(let rr=0;rr<N&&col<0;rr++)for(let cc=0;cc<N;cc++)if(grid[rr][cc]>=0&&grid[rr][cc]<TYPES.length){col=grid[rr][cc];break}for(let rr=0;rr<N;rr++)for(let cc=0;cc<N;cc++)if(grid[rr][cc]===col)out.add(rr+","+cc)}return out;}
 function findMatches(g){const s=new Set();
  for(let r=0;r<N;r++){let run=1;for(let c=1;c<=N;c++){const same=c<N&&g[r][c]===g[r][c-1]&&g[r][c]!==-1&&!isSpecial(g[r][c])&&!isBlocker(g[r][c]);
   if(same)run++;else{if(run>=3)for(let x=c-run;x<c;x++)s.add(r+','+x);run=1}}}
@@ -2282,65 +2293,9 @@ function tap(r,c){if(busy)return;if(!sel){sel={r,c};render();return}
 function cellEl(r,c){var bd=document.getElementById("board");return bd?bd.querySelector('[data-r="'+r+'"][data-c="'+c+'"]'):null;}
 function rectOf(r,c){var el=cellEl(r,c);return el?el.getBoundingClientRect():null;}
 function animMove(el,dx,dy,dur){if(!el)return;el.style.transition="none";el.style.transform="translate("+dx+"px,"+dy+"px)";void el.offsetWidth;el.style.transition="transform "+(dur||200)+"ms cubic-bezier(.34,1.56,.64,1)";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.transform="translate(0,0)";});});}
-async function doSwap(r1,c1,r2,c2){if(busy)return;
- if(!isActive(r1,c1)||!isActive(r2,c2))return;
- if(isBlocker(grid[r1][c1])||isBlocker(grid[r2][c2])){shake();return}
- busy=true;
- var beforeA=rectOf(r1,c1), beforeB=rectOf(r2,c2);
- const a=grid[r1][c1],b=grid[r2][c2];
- grid[r1][c1]=b;grid[r2][c2]=a;
- if(findMatches(grid).size===0){grid[r1][c1]=a;grid[r2][c2]=b;busy=false;shake();return}
- moves--;sel=null;
- if(moves<=0){moves=0;busy=false;upd();endLevel(false);return;}
- render();
- try{tg.HapticFeedback.impactOccurred("light");}catch(e){}
- var ea=cellEl(r2,c2), eb=cellEl(r1,c1);
- if(ea&&beforeA){var aa=ea.getBoundingClientRect();animMove(ea,beforeA.left-aa.left,beforeA.top-aa.top,190);}
- if(eb&&beforeB){var bb=eb.getBoundingClientRect();animMove(eb,beforeB.left-bb.left,beforeB.top-bb.top,190);}
- await new Promise(function(r){setTimeout(r,190);});
- try{ await resolve(); }
- catch(e){ try{console.error("resolve error",e);}catch(_){} }
- finally{ busy=false; }}
-
-/* ===== RESOLVE: chain reactions + garland + cinema ===== */
-async function resolve(){let chain=0;
- while(true){const m=findMatches(grid);if(!m.size)break;chain++;
-  comboUI(chain);curCombo=Math.max(curCombo,chain);curMaxCombo=Math.max(curMaxCombo,chain);
-  if(chain>=5){try{tg.HapticFeedback.impactOccurred("heavy");}catch(e){}}
-  if(chain>=3){try{tg.HapticFeedback.impactOccurred("light");}catch(e){}}
-  const gain=m.size*10*chain;score+=gain;upd();
-  /* the 25th frame: freeze on every chain >= 2 */
-  if(chain>=2){freezeFrame(120);punchIn(240);}
-  let specialMade=null,firstCell=null;
-  m.forEach(k=>{const p=k.split(",");const r=+p[0],c=+p[1]; try{sparkBurst(Array.from(m));}catch(e){}
-   var tv=grid[r][c];
-   if(tv>=0&&tv<TYPES.length){needProg.type[tv]=(needProg.type[tv]||0)+1;}
-   grid[r][c]=-1;
-   [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var nr=r+d[0],nc=c+d[1];
-    if(nr<0||nr>=N||nc<0||nc>=N)return;
-    if(grid[nr][nc]===BLOCKER){grid[nr][nc]=-1;blkLeft=Math.max(0,blkLeft-1);
-     needProg.blocks=(needProg.blocks||0)+1;
-     try{burst(nr,nc,"#8d6e63",16)}catch(e){}}});
-   if(!firstCell)firstCell={r,c};
-   burst(r,c,chain>1?"#f5c542":"#e03131",chain>2?18:10);
-   /* light one garland lamp per match step */
-   if(lampState.length){lightLamp((chain-1)%GARLAND_MAX);
-    needProg.lamps=(needProg.lamps||0)+1;}
-   if(!specialMade&&m.size>=4&&rng()<0.5)specialMade={r,c};
-   if(!specialMade&&chain>=3&&rng()<0.2)specialMade={r,c}});
-  if(m.size>=5){flash();snowBurst();}
-  if(chain>=2){banner("КОМБО ×"+chain+" 🎄");shake();}
-  if(chain>=3)slate("SCENE "+chain+" · TAKE "+String(frameNo+1).padStart(2,"0"));
-  if(firstCell)floatScore(firstCell.r,firstCell.c,"+"+gain,chain>1?"#f5c542":"#ffffff");
-  render(m);await sleep(200);
-  gravity();render();await sleep(140);
-  if(specialMade){grid[specialMade.r][specialMade.c]=rng()<0.4?SPECIAL.CANDLE:rng()<0.6?SPECIAL.FROST:rng()<0.5?SPECIAL.BOMB:SPECIAL.RAINBOW;
-   burst(specialMade.r,specialMade.c,"#2f9e44",20);render();await sleep(120)}
-  garlandBonus();
- }
- combo=0;comboUI(0);
- if(!hasMove(grid)){grid=makeBoard();banner("ХОДОВ НЕТ");render()}
- upd();queueSave();}
+async function doSwap(r1,c1,r2,c2){if(busy)return;if(!isActive(r1,c1)||!isActive(r2,c2))return;if(isBlocker(grid[r1][c1])||isBlocker(grid[r2][c2])){shake();return}busy=true;const a=grid[r1][c1],b=grid[r2][c2];grid[r1][c1]=b;grid[r2][c2]=a;const specialSwap=isSpecial(a)||isSpecial(b);if(!specialSwap&&!findMatches(grid).size){grid[r1][c1]=a;grid[r2][c2]=b;busy=false;shake();return}moves--;sel=null;render();try{tg.HapticFeedback.impactOccurred("light")}catch(e){}await sleep(150);try{if(specialSwap){let hit=new Set();specialBlast(grid[r2][c2],r2,c2,grid[r1][c1]).forEach(x=>hit.add(x));specialBlast(grid[r1][c1],r1,c1,grid[r2][c2]).forEach(x=>hit.add(x));await clearCells(hit,1);gravity();render();await sleep(140)}await resolve({r:r2,c:c2})}catch(e){try{console.error(e)}catch(_){}}finally{busy=false;if(moves<=0&&!needSatisfied())endLevel(false)}}
+async function clearCells(m,chain,keep){let gain=0,first=null;m.forEach(k=>{if(keep&&k===keep)return;let p=k.split(","),r=+p[0],c=+p[1],tv=grid[r][c];if(tv===-1||!isActive(r,c))return;if(!first)first={r:r,c:c};if(tv>=0&&tv<TYPES.length)needProg.type[tv]=(needProg.type[tv]||0)+1;grid[r][c]=-1;gain+=10*chain;burst(r,c,chain>1?"#ffd166":"#7ae7ff",chain>2?18:11);[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{let nr=r+d[0],nc=c+d[1];if(nr>=0&&nc>=0&&nr<N&&nc<N&&grid[nr][nc]===BLOCKER){grid[nr][nc]=-1;blkLeft=Math.max(0,blkLeft-1);needProg.blocks=(needProg.blocks||0)+1}})});score+=gain;if(first)floatScore(first.r,first.c,"+"+gain,chain>1?"#ffd166":"#fff");render(m);await sleep(170)}
+async function resolve(preferred){let chain=0;while(true){let m=findMatches(grid);if(!m.size)break;chain++;comboUI(chain);curMaxCombo=Math.max(curMaxCombo,chain);let made=specialFromRuns(grid,preferred),keep=made?made.r+","+made.c:null,expanded=new Set(m);Array.from(m).forEach(k=>{let p=k.split(","),r=+p[0],c=+p[1],v=grid[r][c];if(isSpecial(v))specialBlast(v,r,c,-1).forEach(x=>expanded.add(x))});if(chain>=2){banner(chain>=4?"СУПЕРКАСКАД ×"+chain:"КАСКАД ×"+chain);punchIn(220)}if(chain>=3)fireworks();await clearCells(expanded,chain,keep);if(made){grid[made.r][made.c]=made.v;burst(made.r,made.c,"#ffd166",22)}gravity();render();await sleep(chain>2?120:150);preferred=null;garlandBonus()}comboUI(0);if(!hasMove(grid)){grid=makeBoard();banner("БЕСПЛАТНАЯ ПЕРЕТАСОВКА");render()}upd();queueSave();if(needSatisfied())endLevel(true)}
 
 /* ===== GRAVITY with new-year fall ===== */
 function gravity(){var tc=lvlTypeCount(m3.lvl||1);
@@ -2617,6 +2572,7 @@ function markVisit(){const d=new Date();const key=d.getFullYear()+"-"+String(d.g
 
 
 /* ---------- CONTEST (призовой конкурс) ---------- */
+async function claimVpnReward(){const b=$("vpnRewardBtn"),n=$("vpnRewardNote");if(!b)return;b.disabled=true;n.textContent="Проверяю подписки…";try{let r=await fetch(API+"/api/vpn/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({init_data:INIT})}),j=await r.json();if(j.reward||j.already){n.textContent=j.already?"Бонус уже получен. Открой VPN-бота.":"Готово: доступ выдан на "+j.days+" день.";b.textContent="Открыть VPN-бота";b.disabled=false;b.onclick=()=>openLink(j.vpn_bot||"https://t.me/zashishchenny_dostup_bot")}else if(j.eligible===false){n.textContent="Нужна подписка на оба канала. Подпишись и проверь снова.";b.disabled=false}else{n.textContent="Сервис временно занят. Попробуй ещё раз.";b.disabled=false}}catch(e){n.textContent="Нет связи. Попробуй ещё раз.";b.disabled=false}}
 function initContest(){ var b=$("ctBuy"); if(b) b.onclick=buyContestTickets; loadContest(); }
 async function loadContest(){
  var j=await api2("/api/contest",{});
@@ -3328,6 +3284,8 @@ function initGen(){
   loadAffBox();
 }
 
+
+try{var _vr=$("vpnRewardBtn");if(_vr)_vr.onclick=claimVpnReward}catch(e){}
 </script>
 </body>
 </html>

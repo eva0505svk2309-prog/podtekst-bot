@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v14"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v15-match3-v4"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -101,6 +101,16 @@ def html_escape(s: str) -> str:
 
 
 CHAT_ID    = os.environ.get("CHANNEL_CHAT_ID", "-1004469511755")
+
+# Органическая связка проектов: игрок получает ограниченный VPN-доступ как
+# бесплатный приз за активность. Платной рекламы VPN здесь нет.
+VPN_API = os.environ.get("VPN_API", "https://vpn-bot-production-8de0ead2.up.railway.app").rstrip("/")
+VPN_ADMIN_TOKEN = os.environ.get("VPN_ADMIN_TOKEN", "").strip()
+VPN_BOT = os.environ.get("VPN_BOT", "zashishchenny_dostup_bot").lstrip("@")
+VPN_CHANNEL_CHAT_ID = os.environ.get("VPN_CHANNEL_CHAT_ID", "-1005947105579").strip()
+VPN_CHANNEL_URL = os.environ.get("VPN_CHANNEL_URL", "https://t.me/zashishchenny_dostup_official")
+VPN_REWARD_DAYS = int(os.environ.get("VPN_REWARD_DAYS", "1"))
+
 
 # Сервер считает дни по Москве (UTC+3). Объявлено здесь, а не рядом с
 # блоком ежедневных наград: модуль звёзд ниже использует его в аргументах
@@ -2973,12 +2983,20 @@ M3_LEVELS = [
 ]
 
 def m3_level_cfg(level):
-    """Конфиг уровня: единый источник правды для клиента и сервера."""
-    try:
-        lv = max(1, int(level))
-    except Exception:
-        lv = 1
-    return M3_LEVELS[min(lv, len(M3_LEVELS)) - 1]
+    """100-level server config matching the Mini App procedural chapters."""
+    try: lv = max(1, min(100, int(level)))
+    except Exception: lv = 1
+    if lv <= len(M3_LEVELS):
+        return dict(M3_LEVELS[lv - 1])
+    base = dict(M3_LEVELS[(lv - 1) % len(M3_LEVELS)])
+    chapter = (lv - 1) // 10
+    rest, boss, hard = lv % 10 == 1, lv % 10 == 0, lv % 5 == 0 and lv % 10 != 1
+    mult = 1 + chapter * .14 + (.08 if hard else 0) + (.12 if boss else 0)
+    need = {k: max(1, round(v * mult)) for k, v in dict(base.get("need") or {}).items()}
+    return {"t": min(6, 4 + (lv - 1) // 30), "shape": base.get("shape", "full"),
+            "blk": min(8, int(base.get("blk", 0)) + chapter // 3 + (1 if boss else 0)),
+            "moves": max(24, min(48, int(base.get("moves", 30)) - chapter // 2 + (4 if rest else 0))),
+            "goal": round(int(base.get("goal", 1600)) * mult), "need": need}
 
 def m3_max_moves(level):
     return int(m3_level_cfg(level).get("moves", M3_MAX_MOVES))
@@ -3891,6 +3909,67 @@ async def api_ad_reward(request):
                               "shards_next": shard_next_window_text(),
                               "shards_today": shard_windows_text(),
                               "left": 5 - n - 1, **wallet_view(acc)})
+
+async def _is_member(chat_id, uid):
+    try:
+        m = await bot.get_chat_member(chat_id, uid)
+        return getattr(m, "status", "") in ("member", "administrator", "creator", "restricted")
+    except Exception as e:
+        logging.info("get_chat_member %s uid=%s: %s", chat_id, uid, e)
+        return False
+
+async def _grant_vpn(uid, days, note):
+    if not VPN_ADMIN_TOKEN:
+        return {"ok": False, "error": "vpn integration disabled"}
+    q = urllib.parse.urlencode({"uid": uid, "days": days, "note": note})
+    req = urllib.request.Request(VPN_API + "/api/grant?" + q,
+        headers={"Authorization": "Bearer " + VPN_ADMIN_TOKEN,
+                 "X-Admin-Token": VPN_ADMIN_TOKEN})
+    def _call():
+        with urllib.request.urlopen(req, timeout=45) as r:
+            return json.loads(r.read().decode("utf-8"))
+    try:
+        return await asyncio.to_thread(_call)
+    except Exception as e:
+        logging.error("vpn grant failed uid=%s: %s", uid, e)
+        return {"ok": False, "error": "grant failed"}
+
+async def api_vpn_reward(request):
+    """Разовый органический бонус: 1 день VPN за подписку на оба канала."""
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"error": "bad json"}, status=400)
+    parts = validate_init_data(body.get("init_data", ""))
+    if not parts:
+        return web.json_response({"error": "bad init_data"}, status=401)
+    uid = user_from_init(parts)
+    if not uid:
+        return web.json_response({"error": "no user"}, status=401)
+    pod_ok, vpn_ok = await asyncio.gather(_is_member(CHAT_ID, uid),
+                                          _is_member(VPN_CHANNEL_CHAT_ID, uid))
+    if not (pod_ok and vpn_ok):
+        return web.json_response({"ok": True, "eligible": False,
+                                  "podtekst_subscribed": pod_ok,
+                                  "vpn_subscribed": vpn_ok,
+                                  "vpn_channel": VPN_CHANNEL_URL})
+    d = load_store(); acc = acc_of(d, uid)
+    rw = acc.setdefault("vpn_reward", {})
+    if rw.get("claimed"):
+        return web.json_response({"ok": True, "eligible": True, "already": True,
+                                  "days": int(rw.get("days", VPN_REWARD_DAYS)),
+                                  "vpn_bot": "https://t.me/" + VPN_BOT})
+    grant = await _grant_vpn(uid, VPN_REWARD_DAYS, "podtekst_channel_reward")
+    if not grant.get("ok"):
+        return web.json_response({"ok": False, "error": "vpn grant unavailable"}, status=503)
+    rw.update({"claimed": True, "ts": int(time.time()), "days": VPN_REWARD_DAYS,
+               "until": grant.get("sub_until", 0)})
+    save_store(d)
+    return web.json_response({"ok": True, "eligible": True, "reward": True,
+                              "days": VPN_REWARD_DAYS,
+                              "until": grant.get("sub_until", 0),
+                              "vpn_bot": "https://t.me/" + VPN_BOT,
+                              "sub_url": grant.get("sub_url", "")})
 
 async def api_channel_sub(request):
     """Игрок подписался на канал — проверяем через get_chat_member и платим разово."""
@@ -6134,6 +6213,7 @@ def build_app(include_webhook=False):
     app.router.add_post("/api/attack", api_attack)
     app.router.add_post("/api/share/score", api_share_score)
     app.router.add_post("/api/channel/sub", api_channel_sub)
+    app.router.add_post("/api/vpn/reward", api_vpn_reward)
     app.router.add_post("/api/ad/reward", api_ad_reward)
     app.router.add_post("/api/ads/serve", api_ads_serve)
     app.router.add_post("/api/ads/click", api_ads_click)
