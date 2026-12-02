@@ -4692,6 +4692,11 @@ CONTEST_PLACES = [
 ]
 CONTEST_PRIZE_STARS_EQUIV = CONTEST_PLACES[0]["stars"]  # номинал 1-го места для текстов
 
+# VPN-приз: победитель каждой ступени получает недельный доступ к «Защищённый доступ».
+# Органическая связка двух проектов, без платной рекламы.
+CONTEST_VPN_DAYS = {"t1": 7, "t2": 14, "t3": 30}
+CONTEST_DRAWS_KEY = "_contest_draws"
+
 # Сколько очков активности даёт каждое действие (тот же вес, что в турнире)
 CONTEST_ACTION_POINTS = {"quiz": 10, "m3": 5, "day": 20, "ref": 25, "share": 15}
 
@@ -4775,6 +4780,7 @@ def tier_state(acc, tier):
             "req": tier.get("req", {}),
             "req_met": tier_req_met(acc, tier),
             "after": tier.get("after"),
+            "vpn_days": CONTEST_VPN_DAYS.get(tier["id"], 0),
             "start": tier.get("start"), "end": tier.get("end")}
 
 def _msk():
@@ -4980,8 +4986,10 @@ async def contest_cmd(message: types.Message):
         if "tourney" in r: need += f"\n   · {r['tourney']} очков в турнире недели"
         if t.get("after"):
             need += "\n   · пройден предыдущий конкурс"
+        vpn_days = CONTEST_VPN_DAYS.get(t["id"], 0)
+        vpn_txt = f" + {vpn_days} дней VPN" if vpn_days else ""
         lines.append(f"{mark} <b>{t['emoji']} {t['name']}</b> — приз {t['prize_stars']} Stars"
-                     f" + {t['prize_coins']} монет, {t['winners']} победител."
+                     f" + {t['prize_coins']} монет{vpn_txt}, {t['winners']} победител."
                      f"\n   Билет: каждые {t['points']} очков активности."
                      f"\n   Дедлайн: {t['end'][:10]}" + (need if not st["unlocked"] else ""))
         lines.append("")
@@ -5067,6 +5075,98 @@ async def givegens_cmd(message: types.Message):
     save_store(d)
     await message.answer(f"\u2705 Начислено {amount} генераций. Осталось: {acc['gen_left']}.")
 
+
+async def _contest_ticket_rows(d, tier):
+    """Участники активной ступени с числом билетов (>=1)."""
+    rows = []
+    tid = tier["id"]
+    for k, a in d.items():
+        if not k.isdigit() or not isinstance(a, dict):
+            continue
+        tt = ((a.get("contest") or {}).get("tiers") or {})
+        t = int((tt.get(tid) or {}).get("tickets", 0))
+        if t <= 0:
+            continue
+        rows.append({"uid": int(k), "name": a.get("name") or "Игрок", "tickets": t})
+    rows.sort(key=lambda r: (-r["tickets"], r["uid"]))
+    return rows
+
+@dp.message(Command("contestdraw"))
+async def contest_draw(message: types.Message):
+    """Админ: розыгрыш ступени конкурса с VPN-призом.
+
+    /contestdraw t1 — разыграть ступень t1 (победители выбираются по билетам).
+    /contestdraw t1 --force — повторить, даже если розыгрыш уже был.
+    """
+    if message.from_user.id != ADMIN_ID:
+        await message.answer("Нет доступа."); return
+    parts = (message.text or "").split()
+    if len(parts) < 2:
+        await message.answer("Формат: /contestdraw <tier> [--force]"); return
+    tier = tier_by_id(parts[1].strip().lower())
+    if not tier:
+        await message.answer("Ступень не найдена. Доступны: " + ", ".join(t["id"] for t in CONTEST_TIERS)); return
+    force = "--force" in parts
+    d = load_store()
+    draws = d.setdefault(CONTEST_DRAWS_KEY, {})
+    done = draws.get(tier["id"])
+    if done and not force:
+        await message.answer("Розыгрыш этой ступени уже проводился. Повтор — только с --force."); return
+    rows = _contest_ticket_rows(d, tier)
+    if not rows:
+        await message.answer("Участников с билетами нет."); return
+    places = CONTEST_PLACES[:int(tier.get("winners", CONTEST_WINNERS))]
+    winners = []
+    pool = rows[:]
+    import random as _rnd
+    for pl in places:
+        # Случайный выбор среди лидирующих, но с весом по числу билетов.
+        weights = [max(1, r["tickets"]) for r in pool]
+        pick = _rnd.choices(range(len(pool), ), weights=weights, k=1)[0]
+        w = pool.pop(pick)
+        winners.append((pl, w))
+    vdays = CONTEST_VPN_DAYS.get(tier["id"], 0)
+    report = []
+    for pl, w in winners:
+        uid = w["uid"]; acc = acc_of(d, uid)
+        acc["coins"] = int(acc.get("coins", 0)) + int(pl.get("coins", 0))
+        acc["lives"] = min(9, int(acc.get("lives", 5)) + int(pl.get("lives", 0)))
+        acc["noads"] = True
+        shards_add(acc, int(pl.get("shards", 0)), "contest:" + tier["id"], enforce_cap=False)
+        vpn_res = await _grant_vpn(uid, vdays, f"contest_{tier['id']}") if vdays else {"ok": False, "error": "no vpn prize"}
+        sub_url = ""
+        if vpn_res.get("ok"):
+            sub_url = vpn_res.get("sub_url") or ""
+        txt = (f"\U0001F3C6 <b>{pl.get('place')}-е место — {tier['name']}</b>\n\n"
+               f"Приз: +{pl.get('coins',0)} 🪙, +{pl.get('shards',0)/10:.0f} ⭐, "
+               f"+{pl.get('lives',0)} 💗 жизни, без рекламы.")
+        if vdays:
+            txt += f"\n\n🛡 <b>Защищённый доступ: {vdays} дней</b>\n"
+            txt += ("Установи отдельный VPN-клиент, импортируй подписку и включи VPN — "
+                    "после этого откроются Telegram, YouTube, WhatsApp.\n")
+            if sub_url:
+                txt += f"\n<code>{sub_url}</code>"
+        try:
+            await bot.send_message(uid, txt, parse_mode="HTML", disable_web_page_preview=True)
+            sent = "сообщение отправлено"
+        except Exception as e:
+            sent = f"сообщение не отправлено: {e}"
+        report.append(f"{pl.get('place')}. {w['name']} (id {uid}, билетов {w['tickets']}): "
+                      f"приз вручён, VPN {vdays} дн. — {vpn_res.get('ok')}, {sent}")
+    draws[tier["id"]] = {"ts": int(time.time()), "winners": [w["uid"] for _, w in winners]}
+    save_store(d)
+    # Публикуем итог в канал игры
+    try:
+        top = ", ".join(f"{w['name']}" for _, w in winners)
+        await bot.send_message(CHAT_ID,
+            f"\U0001F3C6 <b>{tier['name']}</b> — розыгрыш завершён!\n\n"
+            f"Победители: {top}.\n"
+            f"Приз: звёзды, монеты и {vdays} дней VPN «Защищённый доступ».\n\n"
+            f"Играть: {WEBAPP_URL}", parse_mode="HTML", disable_web_page_preview=True)
+        ch = "итог опубликован в канале"
+    except Exception as e:
+        ch = f"итог в канале не опубликован: {e}"
+    await message.answer("Розыгрыш " + tier["id"] + " проведён.\n\n" + "\n".join(report) + "\n\n" + ch)
 
 @dp.message(Command("giveprize"))
 async def giveprize(message: types.Message):
