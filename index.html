@@ -993,7 +993,7 @@ var LOC=(function(){
              раньше (LOC — IIFE, он сразу исполняется). Обращение к ним здесь
              давало бы ошибку загрузки, поэтому словари продублированы. */
           var LRAR={common:{n:"Обычные",i:"🪙"},rare:{n:"Редкие",i:"💎"},
-                    epic:{n:"Эпические",i:"🔥"},legend:{n:"Легендарные",i:"🐉"}};
+                    epic:{n:"Эпические",i:"⚔️"},legend:{n:"Легендарные",i:"🐲"}};
           var progress=GITF.map(function(g){
             var have=byRar[g.r]||0,done=stage[g.r]||0;
             var rr=LRAR[g.r]||{n:g.r,i:""};
@@ -1240,7 +1240,12 @@ function spendCoins(n,reason){
 }
 
 /* ---------- CARDS + TOURNEY ---------- */
-const RAR_ICON={common:"🪙",rare:"💎",epic:"⚔️",legend:"🐉"};
+const RAR_ICON={common:"🪙",rare:"💎",epic:"⚔️",legend:"🐲"};
+/* Легендарная карточка с гербом Драконов: /emblem.png отдаёт бэкенд. */
+const RAR_IMG={legend:"/emblem.png"};
+function rarIcon(r,asImg){
+  if(asImg&&RAR_IMG[r])return '<img src="'+RAR_IMG[r]+'" style="width:20px;height:20px;vertical-align:-4px">';
+  return RAR_ICON[r]||"";}
 const RAR_NAME={common:"Обычные",rare:"Редкие",epic:"Эпические",legend:"Легендарные"};
 const RAR_CLR={common:"#5a4a8a",rare:"#6fb6ff",epic:"#b48cff",legend:"#ffd76a"};
 
@@ -1290,7 +1295,7 @@ async function loadCards(){
  items.forEach(c=>{
   const d=document.createElement("div");
   d.style.cssText="border:1px solid "+(RAR_CLR[c.rarity]||"#5a4a8a")+";border-radius:12px;padding:7px 9px;font-size:12px;background:#2a1f52;max-width:calc(50% - 4px);position:relative";
-  d.innerHTML='<div style="font-weight:800">'+RAR_ICON[c.rarity]+' '+esc(c.text)+'</div>'+
+  d.innerHTML='<div style="font-weight:800">'+rarIcon(c.rarity,true)+' '+esc(c.text)+'</div>'+
    '<div style="color:#9fb6d4;margin-top:2px">'+esc(c.sub)+'</div>'+
    '<div style="color:#9c7bff;margin-top:3px">×'+c.count+'</div>'+
    (c.gift_total?('<div style="color:#ffd76e;margin-top:3px;font-size:11px">🎁 до подарка: '+c.gift_need+'</div>'):'');
@@ -2081,7 +2086,7 @@ function makeBoard(){var tc=lvlTypeCount(m3.lvl||1);var cfg=lvlCfg(m3.lvl||1);
     блокеры с прошлой доски копятся и цель засчитывается "сама". */
  needReset();
  return g}
-function tileEmoji(v){if(v===BLOCKER)return "\u{1F9F1}";if(v===SPECIAL.BOMB)return "💣";if(v===SPECIAL.RAINBOW)return "🐉";
+function tileEmoji(v){if(v===BLOCKER)return "\u{1F9F1}";if(v===SPECIAL.BOMB)return "💣";if(v===SPECIAL.RAINBOW)return "🐲";
  if(v===SPECIAL.CANDLE)return "🔥";if(v===SPECIAL.FROST)return "❄️";
  return v>=0&&v<TYPES.length?TYPES[v]:""}
 function render(pop){const bd=document.getElementById("board");if(!bd)return;bd.innerHTML="";

@@ -14,7 +14,7 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
 # иначе Telegram WebView отдаёт закэшированную старую страницу.
-BUILD = "pet-stars-1.0-v16-match3-v4"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
+BUILD = "pet-stars-1.0-v17-match3-v5"   # метка сборки: /api/build отдаёт её, чтоб видеть версию на проде
 if "?" not in WEBAPP_URL:
     WEBAPP_URL = f"{WEBAPP_URL}?v={BUILD}"
 elif "v=" not in WEBAPP_URL:
@@ -5144,6 +5144,17 @@ def build_app(include_webhook=False):
     if include_webhook:
         app.router.add_post("/tg/{token}", webhook_handler)
     app.router.add_get("/health", lambda r: web.Response(text="ok"))
+    # Статика: картинки рекламы и герб. Раньше они лежали в репозитории,
+    # но НИ ОДИН маршрут их не отдавал — вне Telegram (в браузере и в VK)
+    # все <img src="house-ad.jpg"> давали 404 и рекламные блоки были пустыми.
+    _here = os.path.dirname(os.path.abspath(__file__))
+    for _fname in ("house-ad.jpg", "ad-fallback.jpg", "ad-hot.png",
+                   "ad-bums.jpg", "ad-notwise.jpg", "emblem.png"):
+        _p = os.path.join(_here, _fname)
+        if os.path.exists(_p):
+            app.router.add_get("/" + _fname,
+                               lambda r, _p=_p: web.FileResponse(_p))
+
     app.router.add_get("/", lambda r: web.FileResponse(os.path.join(os.path.dirname(__file__), "index.html")))
     app.router.add_get("/app", lambda r: web.FileResponse(os.path.join(os.path.dirname(__file__), "index.html")))
     # Публичный маркер сборки: видно, какой коммит реально едет в проде.
