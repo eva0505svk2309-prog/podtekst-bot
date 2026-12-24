@@ -2437,7 +2437,7 @@ function markVisit(){const d=new Date();const key=d.getFullYear()+"-"+String(d.g
  if(visitDays.indexOf(key)<0){visitDays.push(key);try{localStorage.setItem("pt_days",JSON.stringify(visitDays.slice(-30)))}catch(e){}}}
 
 
-/* ---------- CONTEST (призовой конкурс) ---------- */
+/* ---------- CONTEST (награды рейтинга) ---------- */
 async function claimVpnReward(){const b=$("vpnRewardBtn"),n=$("vpnRewardNote");if(!b)return;b.disabled=true;n.textContent="Проверяю подписки…";try{let r=await fetch(API+"/api/vpn/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({init_data:INIT})}),j=await r.json();if(j.reward||j.already){n.textContent=j.already?"Бонус уже получен. Открой VPN-бота.":"Готово: доступ выдан на "+j.days+" день.";b.textContent="Открыть VPN-бота";b.disabled=false;b.onclick=()=>openLink(j.vpn_bot||"https://t.me/zashishchenny_dostup_bot")}else if(j.eligible===false){n.textContent="Нужна подписка на оба канала. Подпишись и проверь снова.";b.disabled=false}else{n.textContent="Сервис временно занят. Попробуй ещё раз.";b.disabled=false}}catch(e){n.textContent="Нет связи. Попробуй ещё раз.";b.disabled=false}}
 /* ---------- REFERRAL + MIRA PROMO ---------- */
 var SHARE_URL="";
