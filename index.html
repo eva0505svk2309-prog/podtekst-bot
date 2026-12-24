@@ -1919,7 +1919,11 @@ const M3_LEVELS=[
  {t: 4, shape: "full", blk: 6, moves: 45, goal: 4272, need: {"type": 39, "lamps": 87, "blocks": 1}},
  {t: 4, shape: "corner", blk: 3, moves: 45, goal: 2858, need: {"type": 32, "lamps": 70, "blocks": 1}},];
 function generatedLevel(lv){
- const base=M3_LEVELS[(lv-1)%M3_LEVELS.length],chapter=Math.floor((lv-1)/30),rest=lv%10===1,boss=lv%10===0,hard=lv%5===0&&!rest;
+ /* База и глава должны идти в одном ритме: раньше база бралась по модулю 24,
+    а глава считалась по 30 — часть уровней получала сложность не той главы.
+    Теперь глава = полный круг базовых уровней (24), поэтому уровни 1-24 — глава 0,
+    25-48 — глава 1, и так далее до 300. */
+ const base=M3_LEVELS[(lv-1)%M3_LEVELS.length],chapter=Math.floor((lv-1)/M3_LEVELS.length),rest=lv%10===1,boss=lv%10===0,hard=lv%5===0&&!rest;
  const mult=1+chapter*.10+(hard?.06:0)+(boss?.10:0),need=Object.assign({},base.need||{});
  Object.keys(need).forEach(k=>need[k]=Math.max(1,Math.round(need[k]*mult)));
  return {t:Math.min(6,4+Math.floor((lv-1)/75)),shape:base.shape||"full",blk:Math.min(8,(base.blk||0)+Math.floor(chapter/6)+(boss?1:0)),moves:Math.max(26,Math.min(56,(base.moves||30)+Math.floor(chapter/3)-(rest?0:-2))),goal:Math.round((base.goal||1600)*mult),need:need};
@@ -2164,9 +2168,9 @@ function tap(r,c){if(busy)return;if(!sel){sel={r,c};render();return}
 function cellEl(r,c){var bd=document.getElementById("board");return bd?bd.querySelector('[data-r="'+r+'"][data-c="'+c+'"]'):null;}
 function rectOf(r,c){var el=cellEl(r,c);return el?el.getBoundingClientRect():null;}
 function animMove(el,dx,dy,dur){if(!el)return;el.style.transition="none";el.style.transform="translate("+dx+"px,"+dy+"px)";void el.offsetWidth;el.style.transition="transform "+(dur||200)+"ms cubic-bezier(.34,1.56,.64,1)";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.transform="translate(0,0)";});});}
-async function doSwap(r1,c1,r2,c2){if(busy)return;if(!isActive(r1,c1)||!isActive(r2,c2))return;if(isBlocker(grid[r1][c1])||isBlocker(grid[r2][c2])){shake();return}busy=true;const a=grid[r1][c1],b=grid[r2][c2];grid[r1][c1]=b;grid[r2][c2]=a;const specialSwap=isSpecial(a)||isSpecial(b);if(!specialSwap&&!findMatches(grid).size){grid[r1][c1]=a;grid[r2][c2]=b;busy=false;shake();return}moves--;sel=null;render();try{tg.HapticFeedback.impactOccurred("light")}catch(e){}await sleep(150);try{if(specialSwap){let hit=new Set();specialBlast(grid[r2][c2],r2,c2,grid[r1][c1]).forEach(x=>hit.add(x));specialBlast(grid[r1][c1],r1,c1,grid[r2][c2]).forEach(x=>hit.add(x));await clearCells(hit,1);gravity();render();await sleep(140)}await resolve({r:r2,c:c2})}catch(e){try{console.error(e)}catch(_){}}finally{busy=false;if(moves<=0&&!needSatisfied())endLevel(false)}}
+async function doSwap(r1,c1,r2,c2){if(busy)return;if(!isActive(r1,c1)||!isActive(r2,c2))return;if(isBlocker(grid[r1][c1])||isBlocker(grid[r2][c2])){shake();return}busy=true;const a=grid[r1][c1],b=grid[r2][c2];grid[r1][c1]=b;grid[r2][c2]=a;const specialSwap=isSpecial(a)||isSpecial(b);if(!specialSwap&&!findMatches(grid).size){grid[r1][c1]=a;grid[r2][c2]=b;busy=false;shake();return}moves--;sel=null;render();try{auSfx("swap")}catch(e){}try{tg.HapticFeedback.impactOccurred("light")}catch(e){}await sleep(150);try{if(specialSwap){let hit=new Set();specialBlast(grid[r2][c2],r2,c2,grid[r1][c1]).forEach(x=>hit.add(x));specialBlast(grid[r1][c1],r1,c1,grid[r2][c2]).forEach(x=>hit.add(x));await clearCells(hit,1);gravity();render();await sleep(140)}await resolve({r:r2,c:c2})}catch(e){try{console.error(e)}catch(_){}}finally{busy=false;if(moves<=0&&!needSatisfied())endLevel(false)}}
 async function clearCells(m,chain,keep){let gain=0,first=null;m.forEach(k=>{if(keep&&k===keep)return;let p=k.split(","),r=+p[0],c=+p[1],tv=grid[r][c];if(tv===-1||!isActive(r,c))return;if(!first)first={r:r,c:c};if(tv>=0&&tv<TYPES.length)needProg.type[tv]=(needProg.type[tv]||0)+1;grid[r][c]=-1;gain+=10*chain;burst(r,c,chain>1?"#ffd166":"#7ae7ff",chain>2?18:11);[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{let nr=r+d[0],nc=c+d[1];if(nr>=0&&nc>=0&&nr<N&&nc<N&&grid[nr][nc]===BLOCKER){grid[nr][nc]=-1;blkLeft=Math.max(0,blkLeft-1);needProg.blocks=(needProg.blocks||0)+1}})});score+=gain;if(first)floatScore(first.r,first.c,"+"+gain,chain>1?"#ffd166":"#fff");render(m);await sleep(170)}
-async function resolve(preferred){let chain=0;while(true){let m=findMatches(grid);if(!m.size)break;chain++;comboUI(chain);curMaxCombo=Math.max(curMaxCombo,chain);let made=specialFromRuns(grid,preferred),keep=made?made.r+","+made.c:null,expanded=new Set(m);Array.from(m).forEach(k=>{let p=k.split(","),r=+p[0],c=+p[1],v=grid[r][c];if(isSpecial(v))specialBlast(v,r,c,-1).forEach(x=>expanded.add(x))});if(chain>=2){banner(chain>=4?"СУПЕРКАСКАД ×"+chain:"КАСКАД ×"+chain);punchIn(220)}if(chain>=3)fireworks();await clearCells(expanded,chain,keep);if(made){grid[made.r][made.c]=made.v;burst(made.r,made.c,"#ffd166",22)}gravity();render();await sleep(chain>2?120:150);preferred=null;garlandBonus()}comboUI(0);if(!hasMove(grid)){grid=makeBoard();banner("БЕСПЛАТНАЯ ПЕРЕТАСОВКА");render()}upd();queueSave();if(needSatisfied())endLevel(true)}
+async function resolve(preferred){let chain=0;while(true){let m=findMatches(grid);if(!m.size)break;chain++;comboUI(chain);curMaxCombo=Math.max(curMaxCombo,chain);let made=specialFromRuns(grid,preferred),keep=made?made.r+","+made.c:null,expanded=new Set(m);Array.from(m).forEach(k=>{let p=k.split(","),r=+p[0],c=+p[1],v=grid[r][c];if(isSpecial(v))specialBlast(v,r,c,-1).forEach(x=>expanded.add(x))});if(chain>=2){banner(chain>=4?"СУПЕРКАСКАД ×"+chain:"КАСКАД ×"+chain);punchIn(220)}try{auSfx("combo")}catch(e){}auSetIntensity(Math.min(1,chain/4));if(chain>=3)fireworks();try{auSfx("match")}catch(e){}await clearCells(expanded,chain,keep);if(made){grid[made.r][made.c]=made.v;burst(made.r,made.c,"#ffd166",22)}gravity();render();await sleep(chain>2?120:150);preferred=null;garlandBonus()}comboUI(0);if(!hasMove(grid)){grid=makeBoard();banner("БЕСПЛАТНАЯ ПЕРЕТАСОВКА");render()}upd();queueSave();if(needSatisfied())endLevel(true)}
 
 /* ===== GRAVITY with new-year fall ===== */
 function gravity(){var tc=lvlTypeCount(m3.lvl||1);
@@ -2187,15 +2191,15 @@ function levelSetup(){score=0;busy=false;sel=null;combo=0;curCfg=lvlCfg(m3.lvl||
  needReset();
  goal=m3Goal(m3.lvl||1);moves=curCfg.moves||M3_MAX_MOVES;combo=0;sel=null;dragFrom=null;
  var cb0=$("mContinue"); if(cb0) cb0.style.display="none";
- rng=Math.random;grid=makeBoard();comboUI(0);resetGarland();upd();render();
+ rng=Math.random;grid=makeBoard();comboUI(0);resetGarland();upd();render();try{auMusicKind("calm");auSetIntensity(0.15)}catch(e){}
  const h=document.getElementById("m3hint");if(h)h.textContent=(curCfg.blk?"Разбей 🧱 — собери ряд рядом с тупиком! ":"Собери фонари — 10 огней и бонус!");
  slate("🏮 НОВЫЙ УРОВЕНЬ · "+S.lvl);}
 function endLevel(won){
  try{tg.HapticFeedback.notificationOccurred(won?"success":"warning");}catch(e){}
- if(won){banner("УРОВЕНЬ "+m3.lvl+" 🎉");fireworks();freezeFrame(400);frostBurst();
+ if(won){banner("УРОВЕНЬ "+m3.lvl+" 🎉");fireworks();freezeFrame(400);frostBurst();try{auSfx("win");auMusicKind("final");auSetIntensity(1)}catch(e){}
   setTimeout(()=>{m3.score=0;levelSetup();renderProfile();},900);}
  else{
-  banner("ХОДЫ ЗАКОНЧИЛИСЬ");
+  banner("ХОДЫ ЗАКОНЧИЛИСЬ");try{auSfx("lose");auMusicKind("sad");auSetIntensity(0.05)}catch(e){}
   var t=document.getElementById("m3hint");
   if(t)t.textContent="Не успел: цель "+goal+" очков, набрано "+score+". Жми «Заново» — жизнь не спишется.";
   var cb=$("mContinue");if(cb)cb.style.display="inline-block";
