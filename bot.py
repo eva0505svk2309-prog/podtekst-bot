@@ -60,7 +60,7 @@ AD_CAMPAIGNS = [
         "title": "HOT Wallet — кошелёк, который зарабатывает сам",
         "text": "20% с начислений активных друзей. Без вложений",
         "url": os.environ.get("AD_HOT_URL", "https://app.hot-labs.org/link?33670287uu"),
-        "img": "ad-hot.jpg",
+        "img": "ad-hot.png",
         # Вес 1: партнёрская ссылка, доход с переходов.
         "weight": 1,
     },
