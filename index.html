@@ -1,4 +1,3 @@
-<!doctype html>
 <html lang="ru">
 <head>
 <meta name="app-version" content="v4.0">
@@ -30,10 +29,10 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 .row>*{flex:1}
 .view{display:none}
 .view.on{display:block}
-/* ---------- NEW YEAR v3: MATCH3 + 25th FRAME + GARLAND ---------- */
+/* ---------- MATCH3 v4: ДВОР ---------- */
 :root{
-  --xmas-red:#e03131; --xmas-green:#2f9e44; --xmas-gold:#f5c542;
-  --xmas-ice:#a5d8ff; --xmas-snow:#e7f5ff; --deep:#0b1020;
+  --dvr-red:#e03131; --dvr-green:#2f9e44; --dvr-gold:#f5c542;
+  --dvr-ice:#a5d8ff; --dvr-frost:#e7f5ff; --deep:#0b1020;
 }
 #m3wrap{position:relative}
 #board{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;touch-action:none;
@@ -48,7 +47,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 6px rgba(0,0,0,.45);
   transition:transform .16s cubic-bezier(.34,1.56,.64,1),background .2s}
 .cell:active{cursor:grabbing}
-.cell.sel{background:linear-gradient(160deg,#2f7d4f,#173d2a);box-shadow:0 0 0 2px var(--xmas-gold),0 0 18px rgba(245,197,66,.6);transform:scale(1.09)}
+.cell.sel{background:linear-gradient(160deg,#2f7d4f,#173d2a);box-shadow:0 0 0 2px var(--dvr-gold),0 0 18px rgba(245,197,66,.6);transform:scale(1.09)}
 .cell.pop{animation:cellpop .3s ease-out}
 .cell.bomb{background:linear-gradient(160deg,#7f1d3a,#3a0d1c);box-shadow:0 0 14px rgba(224,49,49,.6),inset 0 1px 0 rgba(255,255,255,.12);animation:bombpulse 1.6s ease-in-out infinite}
 .cell.rainbow{background:linear-gradient(135deg,#e03131,#f5c542,#2f9e44,#a5d8ff,#a86bff);
@@ -68,7 +67,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   background:repeating-linear-gradient(90deg,#3d557f 0 6px,transparent 6px 10px);opacity:.75}
 .lamp{width:14px;height:18px;border-radius:50% 50% 45% 45%;position:relative;z-index:2;
   background:#1a2440;box-shadow:inset 0 -2px 3px rgba(0,0,0,.6);transition:transform .2s,box-shadow .2s}
-.lamp.on{background:radial-gradient(circle at 50% 35%,#fff8d6,var(--xmas-gold) 55%,#c98f10);
+.lamp.on{background:radial-gradient(circle at 50% 35%,#fff8d6,var(--dvr-gold) 55%,#c98f10);
   box-shadow:0 0 10px rgba(245,197,66,.95),0 0 22px rgba(245,197,66,.55);animation:lampflick 1.4s ease-in-out infinite}
 .lamp.on.r{background:radial-gradient(circle at 50% 35%,#ffe9e9,#e03131 55%,#8b1616);box-shadow:0 0 10px rgba(224,49,49,.95),0 0 22px rgba(224,49,49,.5)}
 .lamp.on.g{background:radial-gradient(circle at 50% 35%,#e6ffe9,#2f9e44 55%,#17612a);box-shadow:0 0 10px rgba(47,158,68,.95),0 0 22px rgba(47,158,68,.5)}
@@ -103,16 +102,16 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 @keyframes particle{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
 .fw{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;animation:fwball .9s cubic-bezier(.1,.7,.4,1) forwards}
 @keyframes fwball{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-.snowflake{position:absolute;top:-12px;font-size:14px;pointer-events:none;animation:snowfall linear forwards;opacity:.75}
-@keyframes snowfall{0%{transform:translateY(-12px) rotate(0deg);opacity:0}
+.frostflake{position:absolute;top:-12px;font-size:14px;pointer-events:none;animation:frostfall linear forwards;opacity:.75}
+@keyframes frostfall{0%{transform:translateY(-12px) rotate(0deg);opacity:0}
  10%{opacity:.8}100%{transform:translateY(105vh) rotate(360deg);opacity:0}}
 .m3hud{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .m3stat{background:#131c30;border:1px solid #2f4568;border-radius:12px;padding:5px 9px;text-align:center;min-width:64px}
 .m3stat b{display:block;font-size:16px;line-height:1.1}
 .m3stat span{font-size:10px;color:#9fb6d4;text-transform:uppercase;letter-spacing:.6px}
 .m3stat.big{min-width:96px;background:linear-gradient(135deg,rgba(224,49,49,.22),rgba(245,197,66,.22))}
-.m3stat.big b{font-size:22px;color:var(--xmas-gold)}
-#comboBox{font-weight:900;font-size:14px;color:var(--xmas-gold);text-shadow:0 0 12px rgba(245,197,66,.8);opacity:0;transition:opacity .2s}
+.m3stat.big b{font-size:22px;color:var(--dvr-gold)}
+#comboBox{font-weight:900;font-size:14px;color:var(--dvr-gold);text-shadow:0 0 12px rgba(245,197,66,.8);opacity:0;transition:opacity .2s}
 #comboBox.on{opacity:1;animation:combopop .45s ease-out}
 @keyframes combopop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 #banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.5);opacity:0;
@@ -146,12 +145,12 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 .rchip .ic{font-size:16px;line-height:1.1;margin-top:2px}
 .rchip.on{background:linear-gradient(160deg,#2f9e44,#17612a);border-color:#3fbb5f}
 .rchip.on .d{color:#cfeeda}
-.rchip.today{outline:2px solid var(--xmas-gold);outline-offset:1px}
-.rchip .cnt{position:absolute;top:-6px;right:-4px;background:var(--xmas-red);color:#fff;
+.rchip.today{outline:2px solid var(--dvr-gold);outline-offset:1px}
+.rchip .cnt{position:absolute;top:-6px;right:-4px;background:var(--dvr-red);color:#fff;
  font-size:9px;font-weight:900;border-radius:99px;padding:1px 5px}
 #streakBox{display:flex;align-items:center;justify-content:space-between;gap:8px;
  background:#131c30;border:1px solid #2f4568;border-radius:12px;padding:9px 11px;margin-top:8px}
-#streakBox .big{font-size:24px;font-weight:900;color:var(--xmas-gold);line-height:1}
+#streakBox .big{font-size:24px;font-weight:900;color:var(--dvr-gold);line-height:1}
 #streakBox .lbl{font-size:11px;color:#9fb6d4;margin-top:2px}
 #visitPop{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;
  background:linear-gradient(150deg,#1f6f3a,#0d3d22);border:1px solid #3fbb5f;border-radius:16px;
@@ -163,7 +162,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
  color:#fff;border-radius:99px;padding:2px 9px;font-weight:800;margin-left:6px}
 #profileGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pcard{background:#131c30;border:1px solid #2f4568;border-radius:14px;padding:10px;text-align:center}
-.pcard .n{font-size:20px;font-weight:900;color:var(--xmas-gold);line-height:1.1}
+.pcard .n{font-size:20px;font-weight:900;color:var(--dvr-gold);line-height:1.1}
 .pcard .l{font-size:10px;color:#9fb6d4;text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
 .ach{display:flex;align-items:center;gap:10px;background:#131c30;border:1px solid #2f4568;border-radius:12px;padding:9px 11px;margin-bottom:7px}
 .ach.locked{opacity:.42;filter:grayscale(.9)}
@@ -181,8 +180,8 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
  display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.35}
 .dchip.on{opacity:1;background:linear-gradient(160deg,#2f9e44,#17612a);border-color:#3fbb5f;
  box-shadow:0 0 10px rgba(47,158,68,.45)}
-.dchip.today{outline:2px solid var(--xmas-gold);outline-offset:1px}
-#newBadge{display:none;position:absolute;top:-6px;right:-6px;background:var(--xmas-red);color:#fff;
+.dchip.today{outline:2px solid var(--dvr-gold);outline-offset:1px}
+#newBadge{display:none;position:absolute;top:-6px;right:-6px;background:var(--dvr-red);color:#fff;
  font-size:10px;font-weight:900;border-radius:99px;padding:2px 6px;box-shadow:0 0 10px rgba(224,49,49,.7)}
 .tabwrap{position:relative}
 .pulse{animation:pulse 1.8s ease-in-out infinite}
@@ -270,7 +269,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 
 <div class="tabs tabwrap">
   <button data-v="quiz" class="on">🎯 Квиз<span class="nyflag">NEW</span></button>
-  <button data-v="m3">🎄 Три в ряд</button>
+  <button data-v="m3">🧩 Три в ряд</button>
   <button data-v="day">🏆 День</button>
   <button data-v="cards">🃏 Коллекция<span id="newBadge">NEW</span></button>
   <button data-v="pet">🐾 Питомец</button>
@@ -362,14 +361,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
    <b>Зачем карточки:</b> каждая N-я карта одной редкости даёт подарок — монеты, жизни, а легендарная ещё и отключает рекламу. Дубли можно обменять: чем редче карта, тем больше монет и осколков звёзд.
   </div>
  </div>
- <div class="card" style="margin-bottom:10px">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-   <div style="font-weight:800">⚔️ Недельный турнир</div>
-   <button id="tourneyRefresh" style="padding:5px 12px;font-size:13px">Обновить</button>
-  </div>
-  <div id="tourneyList" style="font-size:14px">Загружаю…</div>
-  <div class="small" style="margin-top:7px" id="tourneyMe"></div>
- </div>
+ 
  <div class="card">
   <div style="font-weight:800;margin-bottom:8px">🎁 Как получить больше</div>
   <div class="small">Играй каждый день — карточка падает бесплатно. Серия квиза и уровень три-в-ряд поднимают твои очки в турнире.</div>
@@ -396,39 +388,9 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   <div id="petStageUp" class="small"></div>
   <button id="petStageUpBtn" class="pri" style="width:100%;margin-top:9px;display:none">⬆️ Прокачать стадию</button>
  </div>
- <div class="card" style="margin-bottom:10px">
-  <div style="font-weight:800;margin-bottom:8px">⚔️ Дуэли — бой с «тенью»</div>
-  <div class="small" style="margin-bottom:8px">Сопернику не нужно быть онлайн: сервер помнит его прошлый результат. Ставка — билет конкурса, за победу — 2 билета.</div>
-  <div id="duelBox"><div class="small">Загрузка…</div></div>
-  <div style="border-top:1px solid #22344d;margin-top:10px;padding-top:10px">
-   <div style="font-weight:800;margin-bottom:6px">🥊 Вызвать друга</div>
-   <div class="small" style="margin-bottom:8px">Напиши юзернейм друга — бот позовёт его в дуэль. 5 вопросов, кто больше угадает подтекстов — тот победил.</div>
-   <div class="row" style="gap:6px;flex-wrap:wrap">
-    <input id="duelFriend" placeholder="юзернейм друга" style="flex:1;min-width:140px;padding:10px;border-radius:10px;border:1px solid #2b3f5c;background:#0e1a2b;color:#eaf2ff">
-    <button class="pri" id="duelInviteBtn">Вызвать</button>
-   </div>
-   <div class="small" id="duelInviteHint" style="margin-top:6px"></div>
-  </div>
- </div>
- <div id="pvpBattle" style="display:none">
-  <div class="card">
-   <div style="font-weight:800;margin-bottom:8px" id="pvpTitle">Дуэль с другом</div>
-   <div id="pvpScore" style="font-size:13px;color:#9fb6d4;margin-bottom:8px"></div>
-   <div id="pvpQ"></div>
-   <div id="pvpOpts"></div>
-   <div id="pvpStatus" style="font-size:13px;color:#9fb6d4;margin-top:8px"></div>
-  </div>
- </div>
- <div id="duelBattle" style="display:none">
-  <div class="card">
-   <div style="font-weight:800;margin-bottom:8px" id="duelTitle">Бой</div>
-   <div id="duelQ"></div>
-   <div id="duelOpts"></div>
-   <div id="duelScore" style="font-size:13px;color:#9fb6d4;margin-top:8px"></div>
-   <button id="duelFinishBtn" style="width:100%;margin-top:10px;display:none">Завершить бой</button>
-  </div>
- </div>
-</section>
+ 
+ 
+ </section>
 
 <!-- STARS -->
 <section class="view" id="v-stars">
@@ -475,12 +437,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   <input id="askInput" type="text" placeholder="Например: придумай фразу с двойным дном" style="width:100%;padding:11px 13px;border-radius:12px;border:1px solid #2c3a5e;background:#131b30;color:#e8f0ff;font-size:14px;margin-bottom:9px">
   <button id="askBtn" class="pri" style="width:100%">Спросить за 10 ✨</button>
  </div>
- <div class="card" style="margin-bottom:10px">
-  <div style="font-weight:800;margin-bottom:8px">🤝 Партнёрская программа</div>
-  <div id="affBox" class="small" style="margin-bottom:9px">Загрузка…</div>
-  <button id="affCopy" class="pri" style="width:100%">Скопировать свою ссылку</button>
-  <div class="small" style="margin-top:8px;opacity:.75">Приводи игроков по своей ссылке — получай % от их покупок в звёздах.</div>
- </div>
+ 
  <div class="card" style="margin-bottom:10px">
   <div style="font-weight:800;margin-bottom:8px">❄️ Заморозка серии</div>
   <div id="freezeBox" class="small" style="margin-bottom:9px">Загрузка…</div>
@@ -525,17 +482,6 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 
 <!-- PROFILE -->
 <section class="view" id="v-profile">
- <div id="keepCard">
-  <div class="t">🎄 Твоя ёлка горит</div>
-  <div class="d" id="keepText">Зажги гирлянду — каждая лампа зажигается длиннее цепочкой. Собери все 10 — получишь фейерверк и +500 очков.</div>
-  <div id="retStrip"></div>
- <div id="dailyStrip"></div>
-  <div id="streakBox">
-   <div><div class="big" id="stDays">0</div><div class="lbl">серия дней</div></div>
-   <div style="text-align:right"><div class="big" id="stTotalDays" style="font-size:16px">0</div><div class="lbl">всего дней в игре</div></div>
-  </div>
-  <div class="small" id="keepSub" style="margin-top:6px">Заходи каждый день — гирлянда горит дольше</div>
- </div>
  <div class="card" style="margin-bottom:10px">
   <div style="font-weight:800;margin-bottom:8px">👥 Приглашай друзей — получи бонусы</div>
   <div id="refBox">
@@ -581,25 +527,14 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   <div id="bpTxt" style="font-size:13px;color:#9fb6d4">Уровень 1 · до следующей награды 0 🪙</div>
   <div id="bpLevels" style="margin-top:9px"></div>
  </div>
-<div class="card" style="margin-bottom:10px" id="ctCard">
-  <div style="font-weight:800;margin-bottom:6px">🏆 Призовые конкурсы</div>
-  <div id="ctState" style="font-size:13px;color:#9fb6d4;margin-bottom:9px">Три ступени: пройди туры — откроются конкурсы</div>
-  <div id="ctTiers" style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px"></div>
-  <div class="row" style="gap:8px;align-items:center">
-   <div style="flex:1"><div class="big" id="ctTickets" style="font-size:22px;font-weight:900">0</div><div class="lbl">билетов</div></div>
-   <div style="flex:1"><div class="big" id="ctPoints" style="font-size:22px;font-weight:900">0</div><div class="lbl">до билета</div></div>
-   <div style="flex:1"><div class="big" id="ctPlace" style="font-size:22px;font-weight:900">—</div><div class="lbl">место</div></div>
-  </div>
-  <div style="margin-top:9px"><button id="ctBuy" style="width:100%">💎 +5 билетов за 100 Stars</button></div>
-  <div class="small" style="margin-top:7px" id="ctNote">Каждые 30 очков активности = 1 бесплатный билет. Победителей 3.</div>
- </div>
+
 <div class="card" style="margin-bottom:10px">
   <div style="font-weight:800;margin-bottom:8px">📊 Статистика</div>
   <div id="profileGrid">
    <div class="pcard"><div class="n" id="stLevel">1</div><div class="l">уровень</div></div>
    <div class="pcard"><div class="n" id="stBest">0</div><div class="l">лучший результат</div></div>
    <div class="pcard"><div class="n" id="stPlays">0</div><div class="l">забегов</div></div>
-   <div class="pcard"><div class="n" id="stGarland">0</div><div class="l">гирлянд</div></div>
+   <div class="pcard"><div class="n" id="stGarland">0</div><div class="l">фонар</div></div>
    <div class="pcard"><div class="n" id="stCombo">0</div><div class="l">макс. комбо</div></div>
    <div class="pcard"><div class="n" id="stTotal">0</div><div class="l">всего очков</div></div>
   </div>
@@ -916,7 +851,7 @@ var LOC=(function(){
   function raw(){try{return JSON.parse(localStorage.getItem(K)||"null")||{};}catch(e){return{};}}
   function put(o){try{localStorage.setItem(K,JSON.stringify(o));}catch(e){}}
   function day(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
-  function st(){var o=raw();o.coins=typeof o.coins==='number'?o.coins:120;o.lives=typeof o.lives==='number'?o.lives:5;o.streak=o.streak||0;o.best=o.best||0;o.level=o.level||1;o.noads=false;o.cardCounts=o.cardCounts||{};o.days=o.days||{};o.lastDay=o.lastDay||"";o.m3=o.m3||{lvl:1,best:0,plays:0,garland:0,maxcombo:0,total:0,cleared:0};o.tourney=o.tourney||[];o.shards=typeof o.shards==="number"?o.shards:0;o.gifts=o.gifts||{};return o;}
+  function st(){var o=raw();o.coins=typeof o.coins==='number'?o.coins:120;o.lives=typeof o.lives==='number'?o.lives:5;o.streak=o.streak||0;o.best=o.best||0;o.level=o.level||1;o.noads=false;o.cardCounts=o.cardCounts||{};o.days=o.days||{};o.lastDay=o.lastDay||"";o.m3=o.m3||{lvl:1,best:0,plays:0,garland:0,maxcombo:0,total:0,cleared:0};o.shards=typeof o.shards==="number"?o.shards:0;o.gifts=o.gifts||{};return o;}
   function save(o){put(o);}
   function cardPool(){return[
     {id:"c1",text:"«Ок»",sub:"23:41 — не время для «ок»",rarity:"common"},
@@ -1057,8 +992,8 @@ var LOC=(function(){
           /* RAR_NAME/RAR_ICON объявлены ниже по файлу, а этот блок выполняется
              раньше (LOC — IIFE, он сразу исполняется). Обращение к ним здесь
              давало бы ошибку загрузки, поэтому словари продублированы. */
-          var LRAR={common:{n:"Обычные",i:"⚪"},rare:{n:"Редкие",i:"🔵"},
-                    epic:{n:"Эпические",i:"🟣"},legend:{n:"Легендарные",i:"🟡"}};
+          var LRAR={common:{n:"Обычные",i:"🪙"},rare:{n:"Редкие",i:"💎"},
+                    epic:{n:"Эпические",i:"🔥"},legend:{n:"Легендарные",i:"🐉"}};
           var progress=GITF.map(function(g){
             var have=byRar[g.r]||0,done=stage[g.r]||0;
             var rr=LRAR[g.r]||{n:g.r,i:""};
@@ -1143,14 +1078,6 @@ var LOC=(function(){
       if(path==="/api/promo"){ return LOC.promo(); }
       if(path==="/api/promo/click"){ return LOC.promoClick(); }
       if(path==="/api/promo/claim"){ return LOC.promoClaim(); }
-      if(path==="/api/tourney"){
-        o.tourney=o.tourney||[];
-        o.tourney.push({name:"Ты",score:(o.best||0)+Math.round(Math.random()*300)});
-        o.tourney=o.tourney.sort(function(a,b){return b.score-a.score;}).slice(0,10);
-        o.tourney.forEach(function(r,i){r.place=i+1;});
-        save(o);
-        return Promise.resolve({ok:true,top:o.tourney,my_place:o.tourney.length,my_score:o.tourney[0]?o.tourney[0].score:0});
-      }
       /* --- Офлайн-режим: эндпоинты, которых раньше не было.
          Без них кнопки «Посмотреть рекламу» и «Вызвать» выглядели сломанными
          при открытии игры вне Telegram. Контракты повторяют серверные. --- */
@@ -1223,47 +1150,6 @@ var LOC=(function(){
         }
         save(o);
         return Promise.resolve({ok:true,pet:pview()});
-      }
-      if(path==="/api/contest"){
-        var TIERS=[{id:"t1",name:"Конкурс подтекста",emoji:"🎯",prize_stars:25,prize_coins:300,winners:3,points:30,
-                     start:"2026-11-21T00:00:00",end:"2026-12-01T23:59:00",req:{m3_lvl:2,quiz_streak:3}},
-                    {id:"t2",name:"Ночной конкурс",emoji:"🌙",prize_stars:50,prize_coins:500,winners:1,points:60,
-                     start:"2026-11-28T00:00:00",end:"2026-12-08T23:59:00",req:{m3_lvl:10,day_streak:3},after:"t1"},
-                    {id:"t3",name:"Финал месяца",emoji:"👑",prize_stars:100,prize_coins:1000,winners:1,points:100,
-                     start:"2026-12-08T00:00:00",end:"2026-12-15T23:59:00",req:{tourney:100},after:"t2"}];
-        o.ct=o.ct||{points:0,tickets:0,paid:0};
-        var tv=TIERS.map(function(tr){
-          var un=(tr.id==="t1");
-          return {id:tr.id,name:tr.name,emoji:tr.emoji,prize_stars:tr.prize_stars,prize_coins:tr.prize_coins,
-                  winners:tr.winners,points_needed:tr.points,points:o.ct.points,tickets:un?o.ct.tickets:0,
-                  paid_tickets:o.ct.paid,unlocked:un,req:tr.req,req_met:un,after:tr.after||null,start:tr.start,end:tr.end};
-        });
-        var act2=tv[0];
-        return Promise.resolve({ok:true,state:"running",tiers:tv,active_tier:act2,unlocked:["t1"],
-          points:o.ct.points,points_needed:30,tickets:o.ct.tickets,paid_tickets:o.ct.paid,
-          paid_stars:5,paid_tickets_amount:1,winners:3,prize_coins:300,prize_stars:25,top:[]});
-      }
-      if(path==="/api/duel"){
-        var a2=body.action||"state";
-        if(a2==="invite"){
-          if(!(o.pet&&o.pet.species)) return Promise.resolve({ok:false,error:"not hatched",msg:"Сначала вылупи питомца"});
-          var fr=(body.friend||"").trim().replace(/^@/,"");
-          if(!fr) return Promise.resolve({ok:false,error:"no friend",msg:"Введи юзернейм друга"});
-          o.duelInvites=o.duelInvites||{};o.duelInvites[fr]={at:Date.now()};
-          save(o);
-          return Promise.resolve({ok:true,sent:true,friend:fr});
-        }
-        if(a2==="pvp_state"){
-          var code=body.code||"";
-          o.duelInvites=o.duelInvites||{};
-          if(!o.duelInvites[code]) return Promise.resolve({ok:false,error:"not found",msg:"Вызов не найден"});
-          return Promise.resolve({ok:true,pvp:{status:"waiting",qs:[],host:{done:false,score:0},guest:{done:false,score:0}}});
-        }
-        if(a2==="pvp_answer"){
-          return Promise.resolve({ok:true,score:0,correct:false,pvp:{status:"waiting",qs:[],host:{done:false,score:0},guest:{done:false,score:0}}});
-        }
-        var tgts=[{uid:"me",name:"Ты",best:o.best||0,streak:o.streak||0,power:8,shadow:true}];
-        return Promise.resolve({ok:true,targets:tgts,tickets:o.ct?o.ct.tickets:0});
       }
       save(o);return Promise.resolve({ok:true});
     },
@@ -1354,7 +1240,7 @@ function spendCoins(n,reason){
 }
 
 /* ---------- CARDS + TOURNEY ---------- */
-const RAR_ICON={common:"⚪",rare:"🔵",epic:"🟣",legend:"🟡"};
+const RAR_ICON={common:"🪙",rare:"💎",epic:"🔥",legend:"🐉"};
 const RAR_NAME={common:"Обычные",rare:"Редкие",epic:"Эпические",legend:"Легендарные"};
 const RAR_CLR={common:"#5a4a8a",rare:"#6fb6ff",epic:"#b48cff",legend:"#ffd76a"};
 
@@ -1443,21 +1329,6 @@ $("openCardBtn").onclick=async()=>{
  if(j.gifts&&j.gifts.length){ toast("🎁 Подарок: "+j.gifts.join(", ")); }
  loadCards();
 };
-async function loadTourney(){
- const j=await api2("/api/tourney",{});
- if(!j||!j.ok)return;
- const box=$("tourneyList");const top=j.top||[];
- if(!top.length){box.innerHTML="Турнир начнётся, когда играют игроки. Пока ты первый!";return;}
- let html="";
- top.slice(0,10).forEach(r=>{
-  const med=r.place===1?"🥇":r.place===2?"🥈":r.place===3?"🥉":r.place+".";
-  html+='<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #33265c">'+
-   '<span>'+med+' '+esc(r.name)+'</span><span style="color:#9c7bff">'+r.score+'</span></div>';
- });
- box.innerHTML=html;
- $("tourneyMe").textContent=j.my_place?("Ты на "+j.my_place+" месте · "+j.my_score+" очков"):("Пока без очков — сыграй квиз");
-}
-$("tourneyRefresh").onclick=loadTourney;
 
 /* ---------- BATTLE PASS (сервер-авторитетный) ---------- */
 /* Прогресс считает сервер: клиент только показывает уровни и просит
@@ -1647,7 +1518,7 @@ function paintShardSchedule(j){
  lines.push("<div>Следующее окно: <b style='color:#ffd76a'>"+next+"</b></div>");
  lines.push("<div style='margin-top:5px'>"+(open
    ? "<span style='color:#7ee787'>🟢 Окно открыто — осколки капают за рекламу</span>"
-   : "<span style='color:#9fb6d4'>⚪ Окно закрыто — осколки придут по расписанию</span>")+"</div>");
+   : "<span style='color:#9fb6d4'>🪙 Окно закрыто — осколки придут по расписанию</span>")+"</div>");
  box.innerHTML=lines.join("");
  var tb=document.getElementById("starTier");
  if(tb){
@@ -2019,7 +1890,7 @@ $("qDaily").onclick=async()=>{
 
 /* ---------- MATCH3 v4: special combos + fair board + 100 levels ---------- */
 const N=6;
-const TYPES=['🎁','🧊','🍬','❄️','🔔','🕯️'];            /* 6 new-year tiles */
+const TYPES=['🪙','🌿','⚔️','🔥','💎','📜'];            /* 6 tiles of the Court of Feo */
 const SPECIAL={BOMB:6,RAINBOW:7,CANDLE:8,FROST:9};
 const BLOCKER=10;                 /* 🧱 тупиковая фигурка: снимается только сбором рядом */
 const M3_LEVELS=[
@@ -2048,12 +1919,12 @@ const M3_LEVELS=[
  {t: 4, shape: "full", blk: 6, moves: 45, goal: 4272, need: {"type": 39, "lamps": 87, "blocks": 1}},
  {t: 4, shape: "corner", blk: 3, moves: 45, goal: 2858, need: {"type": 32, "lamps": 70, "blocks": 1}},];
 function generatedLevel(lv){
- const base=M3_LEVELS[(lv-1)%M3_LEVELS.length],chapter=Math.floor((lv-1)/10),rest=lv%10===1,boss=lv%10===0,hard=lv%5===0&&!rest;
- const mult=1+chapter*.14+(hard?.08:0)+(boss?.12:0),need=Object.assign({},base.need||{});
+ const base=M3_LEVELS[(lv-1)%M3_LEVELS.length],chapter=Math.floor((lv-1)/30),rest=lv%10===1,boss=lv%10===0,hard=lv%5===0&&!rest;
+ const mult=1+chapter*.10+(hard?.06:0)+(boss?.10:0),need=Object.assign({},base.need||{});
  Object.keys(need).forEach(k=>need[k]=Math.max(1,Math.round(need[k]*mult)));
- return {t:Math.min(6,4+Math.floor((lv-1)/30)),shape:base.shape||"full",blk:Math.min(8,(base.blk||0)+Math.floor(chapter/3)+(boss?1:0)),moves:Math.max(24,Math.min(48,(base.moves||30)-Math.floor(chapter/2)+(rest?4:0))),goal:Math.round((base.goal||1600)*mult),need:need};
+ return {t:Math.min(6,4+Math.floor((lv-1)/75)),shape:base.shape||"full",blk:Math.min(8,(base.blk||0)+Math.floor(chapter/6)+(boss?1:0)),moves:Math.max(26,Math.min(56,(base.moves||30)+Math.floor(chapter/3)-(rest?0:-2))),goal:Math.round((base.goal||1600)*mult),need:need};
 }
-const M3_TOTAL_LEVELS=100;
+const M3_TOTAL_LEVELS=300;
 let needProg={type:{},blocks:0,lamps:0};
 function needReset(){needProg={type:{},blocks:0,lamps:0};}
 function needTypeBest(){var b=0;for(var k in needProg.type){if(needProg.type[k]>b)b=needProg.type[k];}return b;}
@@ -2080,7 +1951,7 @@ function isBlocker(v){return v===BLOCKER}
 const GARLAND_MAX=10;
 let grid=[],sel=null,score=0,goal=0,moves=0,combo=0,busy=false,rng=Math.random;
 let dragFrom=null,dragMoved=false;
-let lampState=[],cineTimer=null,frameNo=0,snowTimer=null,slateOn=false;
+let lampState=[],cineTimer=null,frameNo=0,frostTimer=null,slateOn=false;
 let curCombo=0,curMaxCombo=0;
 
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
@@ -2138,9 +2009,9 @@ function garlandLit(){return lampState.filter(L=>L.on).length}
 
 /* ===== GARLAND BONUS: when the whole garland lights up ===== */
 function garlandBonus(){const n=garlandLit();if(n<GARLAND_MAX)return;
- score+=500;m3.garland=(m3.garland||0)+1;banner("🎄 ГИРЛЯНДА ЗАЖЕГЛАСЬ! +500");
+ score+=500;m3.garland=(m3.garland||0)+1;banner("🏮 Фонарь зажёгся! +500");
  fireworks();freezeFrame(320);
- for(let i=0;i<3;i++)setTimeout(()=>snowBurst(),i*220);
+ for(let i=0;i<3;i++)setTimeout(()=>frostBurst(),i*220);
  resetGarland();upd();}
 
 /* ===== FX ===== */
@@ -2158,8 +2029,8 @@ function fireworks(){const L=fxLayer();if(!L)return;const cols=["#f5c542","#e031
   const ang=Math.random()*Math.PI*2,dist=30+Math.random()*80;
   d.style.setProperty("--dx",Math.cos(ang)*dist+"px");d.style.setProperty("--dy",Math.sin(ang)*dist+"px");
   L.appendChild(d);setTimeout(()=>d.remove(),950)}}
-function snowBurst(){const L=fxLayer();if(!L)return;
- for(let i=0;i<14;i++){const d=document.createElement("div");d.className="snowflake";
+function frostBurst(){const L=fxLayer();if(!L)return;
+ for(let i=0;i<14;i++){const d=document.createElement("div");d.className="frostflake";
   d.textContent=["❄️","⛄","🎁","✨"][i%4];
   d.style.left=(Math.random()*100)+"%";
   d.style.animationDuration=(1.2+Math.random()*1.6)+"s";
@@ -2206,8 +2077,8 @@ function makeBoard(){var tc=lvlTypeCount(m3.lvl||1);var cfg=lvlCfg(m3.lvl||1);
     блокеры с прошлой доски копятся и цель засчитывается "сама". */
  needReset();
  return g}
-function tileEmoji(v){if(v===BLOCKER)return "\u{1F9F1}";if(v===SPECIAL.BOMB)return "💣";if(v===SPECIAL.RAINBOW)return "🌈";
- if(v===SPECIAL.CANDLE)return "🕯️";if(v===SPECIAL.FROST)return "❄️";
+function tileEmoji(v){if(v===BLOCKER)return "\u{1F9F1}";if(v===SPECIAL.BOMB)return "💣";if(v===SPECIAL.RAINBOW)return "🐉";
+ if(v===SPECIAL.CANDLE)return "🔥";if(v===SPECIAL.FROST)return "❄️";
  return v>=0&&v<TYPES.length?TYPES[v]:""}
 function render(pop){const bd=document.getElementById("board");if(!bd)return;bd.innerHTML="";
  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const d=document.createElement("div");
@@ -2317,11 +2188,11 @@ function levelSetup(){score=0;busy=false;sel=null;combo=0;curCfg=lvlCfg(m3.lvl||
  goal=m3Goal(m3.lvl||1);moves=curCfg.moves||M3_MAX_MOVES;combo=0;sel=null;dragFrom=null;
  var cb0=$("mContinue"); if(cb0) cb0.style.display="none";
  rng=Math.random;grid=makeBoard();comboUI(0);resetGarland();upd();render();
- const h=document.getElementById("m3hint");if(h)h.textContent=(curCfg.blk?"Разбей 🧱 — собери ряд рядом с тупиком! ":"Собери гирлянду — 10 ламп и бонус!");
- slate("🎄 НОВЫЙ УРОВЕНЬ · "+S.lvl);}
+ const h=document.getElementById("m3hint");if(h)h.textContent=(curCfg.blk?"Разбей 🧱 — собери ряд рядом с тупиком! ":"Собери фонари — 10 огней и бонус!");
+ slate("🏮 НОВЫЙ УРОВЕНЬ · "+S.lvl);}
 function endLevel(won){
  try{tg.HapticFeedback.notificationOccurred(won?"success":"warning");}catch(e){}
- if(won){banner("УРОВЕНЬ "+m3.lvl+" 🎉");fireworks();freezeFrame(400);snowBurst();
+ if(won){banner("УРОВЕНЬ "+m3.lvl+" 🎉");fireworks();freezeFrame(400);frostBurst();
   setTimeout(()=>{m3.score=0;levelSetup();renderProfile();},900);}
  else{
   banner("ХОДЫ ЗАКОНЧИЛИСЬ");
@@ -2382,10 +2253,10 @@ function sparkBurst(cells){ var fx=document.getElementById("fx"); if(!fx)return;
   var sp=document.createElement("div"); sp.className="spark"; sp.textContent="✨";
   sp.style.left=(rc.left-wr.left+rc.width/2)+"px"; sp.style.top=(rc.top-wr.top+rc.height/2)+"px";
   fx.appendChild(sp); (function(node){setTimeout(function(){if(node&&node.parentNode)node.parentNode.removeChild(node);},700);})(sp); } }
-/* ===== ambient snow over the whole app ===== */
-function startSnow(){if(snowTimer)return;const L=document.getElementById("fx");
- snowTimer=setInterval(()=>{
-  const d=document.createElement("div");d.className="snowflake";d.textContent=["❄️","❄️","✨","🎁"][Math.floor(Math.random()*4)];
+/* ===== ambient frost over the whole app ===== */
+function startFrost(){if(frostTimer)return;const L=document.getElementById("fx");
+ frostTimer=setInterval(()=>{
+  const d=document.createElement("div");d.className="frostflake";d.textContent=["❄️","❄️","✨","🎁"][Math.floor(Math.random()*4)];
   d.style.left=(Math.random()*100)+"%";d.style.animationDuration=(4+Math.random()*5)+"s";
   d.style.fontSize=(10+Math.random()*12)+"px";
   document.body.appendChild(d);setTimeout(()=>d.remove(),9500);
@@ -2447,7 +2318,7 @@ async function loadM3Memory(silent){
 }
 
 function showNewAch(keys){
- const names={first_light:"🎄 Первая гирлянда",combo5:"⚡ Комбо ×5",combo8:"🔥 Комбо ×8",
+ const names={first_light:"🏮 Первый фонарь",combo5:"⚡ Комбо ×5",combo8:"🔥 Комбо ×8",
   level5:"⭐ Уровень 5",level10:"👑 Уровень 10",m3_10k:"💎 10 000 очков",
   m3_50k:"🏆 50 000 очков",all_lamps:"🌟 Все лампы",quiz10:"🎯 Квиз ×10",streak7:"🔥 Неделя"};
  const b=$("newBadge");
@@ -2506,28 +2377,17 @@ async function registerVisit(){
  }catch(e){return null;}
 }
 
-function renderRetStrip(){
- const w=$("retStrip");if(!w||!ret.calendar)return;w.innerHTML="";
- const today=ret.calendar.length?ret.calendar[ret.calendar.length-1].d:"";
- ret.calendar.forEach(c=>{
-  const d=document.createElement("div");
-  d.className="rchip"+(c.on?" on":"")+(c.d===today?" today":"");
-  const dt=new Date(c.d+"T00:00:00");
-  d.innerHTML='<div class="d">'+dt.getDate()+'.'+(dt.getMonth()+1)+'</div><div class="ic">'+(c.on?"🎄":"❄️")+'</div>';
-  w.appendChild(d);
- });
-}
 
 /* ===== PROFILE ===== */
 const ACH_LIST=[
- ["first_light","🎄","Первая гирлянда","Зажги 10 ламп за один заход"],
+ ["first_light","🏮","Первый фонарь","Зажги 10 фонарей за один заход"],
  ["combo5","⚡","Комбо ×5","Собери цепочку из 5 совпадений"],
  ["combo8","🔥","Комбо ×8","Собери цепочку из 8 совпадений"],
  ["level5","⭐","Уровень 5","Пройди 5 уровней"],
  ["level10","👑","Уровень 10","Пройди 10 уровней"],
  ["m3_10k","💎","10 000 очков","Набери 10 000 очков суммарно"],
  ["m3_50k","🏆","50 000 очков","Набери 50 000 очков суммарно"],
- ["all_lamps","🌟","Все лампы","Собери гирлянду 10 раз"],
+ ["all_lamps","🌟","Все лампы","Собери фонару 10 раз"],
  ["quiz10","🎯","Квиз ×10","10 верных ответов подряд"],
  ["streak7","🔥","Неделя","7 дней подряд заходи в игру"]];
 
@@ -2539,8 +2399,8 @@ function renderProfile(){
   $("stGarland").textContent=m3.garland||0;
   $("stCombo").textContent=m3.maxcombo||0;
   $("stTotal").textContent=m3.total||0;
-  $("stDays").textContent=ret.day_streak||0;
-  $("stTotalDays").textContent=ret.days_total||0;
+  
+  
   renderRetStrip();
   const w=$("achList");if(!w)return;w.innerHTML="";
   ACH_LIST.forEach(a=>{
@@ -2550,22 +2410,9 @@ function renderProfile(){
     +'<div class="tag'+(got?"":" lock")+'">'+(got?"получено":"закрыто")+'</div>';
    w.appendChild(d);
   });
-  renderDailyStrip();
  }catch(e){}
 }
 
-function renderDailyStrip(){
- const w=$("dailyStrip");if(!w)return;w.innerHTML="";
- for(let i=6;i>=0;i--){
-  const d=new Date();d.setDate(d.getDate()-i);
-  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const c=document.createElement("div");
-  const played=visitDays.indexOf(key)>=0;
-  c.className="dchip"+(played?" on":"")+(i===0?" today":"");
-  c.textContent=played?"🎄":["❄️","✨","🎁","🌟"][i%4];
-  w.appendChild(c);
- }
-}
 const visitDays=[];
 function markVisit(){const d=new Date();const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  if(visitDays.indexOf(key)<0){visitDays.push(key);try{localStorage.setItem("pt_days",JSON.stringify(visitDays.slice(-30)))}catch(e){}}}
@@ -2573,54 +2420,6 @@ function markVisit(){const d=new Date();const key=d.getFullYear()+"-"+String(d.g
 
 /* ---------- CONTEST (призовой конкурс) ---------- */
 async function claimVpnReward(){const b=$("vpnRewardBtn"),n=$("vpnRewardNote");if(!b)return;b.disabled=true;n.textContent="Проверяю подписки…";try{let r=await fetch(API+"/api/vpn/reward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({init_data:INIT})}),j=await r.json();if(j.reward||j.already){n.textContent=j.already?"Бонус уже получен. Открой VPN-бота.":"Готово: доступ выдан на "+j.days+" день.";b.textContent="Открыть VPN-бота";b.disabled=false;b.onclick=()=>openLink(j.vpn_bot||"https://t.me/zashishchenny_dostup_bot")}else if(j.eligible===false){n.textContent="Нужна подписка на оба канала. Подпишись и проверь снова.";b.disabled=false}else{n.textContent="Сервис временно занят. Попробуй ещё раз.";b.disabled=false}}catch(e){n.textContent="Нет связи. Попробуй ещё раз.";b.disabled=false}}
-function initContest(){ var b=$("ctBuy"); if(b) b.onclick=buyContestTickets; loadContest(); }
-async function loadContest(){
- var j=await api2("/api/contest",{});
- if(!j||!j.ok)return;
- var st=$("ctState");
- if(st){ var act=j.active_tier;
-  st.textContent = act ? ("Сейчас открыт: "+act.emoji+" "+act.name+" · приз "+act.prize_stars+" Stars + "+act.prize_coins+" монет · до "+String(act.end||"").slice(5,10))
-   : "Пройди первый тур — конкурс откроется"; }
- var box=$("ctTiers");
- if(box&&j.tiers){ box.innerHTML="";
-  j.tiers.forEach(function(t){
-   var d=document.createElement("div");
-   var lock=t.unlocked?"":" locked";
-   d.className="ach"+lock;
-   var reqTxt="";
-   var r=t.req||{};
-   if(!t.unlocked){
-    if(r.m3_lvl) reqTxt+=" · match-3 ур. "+r.m3_lvl;
-    if(r.quiz_streak) reqTxt+=" · "+r.quiz_streak+" ответов подряд";
-    if(r.day_streak) reqTxt+=" · "+r.day_streak+" дня подряд";
-    if(r.tourney) reqTxt+=" · "+r.tourney+" очков в турнире";
-    if(t.after) reqTxt+=" · после предыдущего тура";
-   }
-   d.innerHTML='<div class="ic">'+t.emoji+'</div><div><div class="nm">'+t.name+
-     '</div><div class="ds">Приз '+t.prize_stars+" Stars + "+t.prize_coins+" монет · "+
-     t.winners+" победител."+(reqTxt?"<br><span style='color:#ffb36b'>Нужно:"+reqTxt+"</span>":"")+
-     '</div></div><div class="tag'+(t.unlocked?"":" lock")+'">'+(t.unlocked?"открыт":"закрыт")+'</div>';
-   box.appendChild(d);
-  });
- }
- var t2=$("ctTickets"); if(t2) t2.textContent=(j.tickets||0);
- var p=$("ctPoints"); if(p) p.textContent=(j.points||0)+"/"+(j.points_needed||30);
- var pl=$("ctPlace"); if(pl) pl.textContent=(j.my_place?("#"+j.my_place):"—");
- var n=$("ctNote");
- if(n){ var left=(j.points_needed||30)-(j.points||0);
-  var a=j.active_tier;
-  n.textContent = (left>0?("До бесплатного билета осталось "+left+" очков. "):("Билет начислен! "))+
-   (a?("Ступень: "+a.name+". Победителей: "+a.winners+"."):"Пройди первый тур, чтобы открыть конкурс."); }
- var b=$("ctBuy");
- if(b){ if(!j.active_tier){ b.disabled=true; b.textContent="🔒 Конкурс пока закрыт"; }
-  else if(j.paid_tickets){ b.textContent="💎 Купить ещё 5 билетов"; } }
-}
-async function buyContestTickets(){
- var b=$("ctBuy"); if(b){ b.disabled=true; b.textContent="Открываю оплату…"; }
- try{ botCmd("buy:contest_entry"); }catch(e){ toast("Не удалось открыть бота"); }
- setTimeout(function(){ if(b){ b.disabled=false; b.textContent="💎 +5 билетов за 100 Stars"; } loadContest(); },2500);
-}
-
 /* ---------- REFERRAL + MIRA PROMO ---------- */
 var SHARE_URL="";
 /* Рефкод приходит с сервера (/api/build), дефолт — без реферала. */
@@ -2836,7 +2635,7 @@ $("pShare").onclick=function(){
   var uid=(window.S&&S.uid)||null;
   var uid3=String(uid||ME_UID||"");
   var link=uid3?("https://t.me/"+BOT+"?start=ref_"+uid3):("https://t.me/"+BOT);
-  var txt="🎄 Я в ПОДТЕКСТЕ: уровень "+m3.lvl+" · рекорд "+m3.best+" очков · гирлянд "+m3.garland
+  var txt="🏮 Я в ПОДТЕКСТЕ: уровень "+m3.lvl+" · рекорд "+m3.best+" очков · фонар "+m3.garland
     +" · достижений "+achGot.length+"/"+ACH_LIST.length+". Сыграй и обгони: "+link;
   try{
     var WA=(window.Telegram&&window.Telegram.WebApp)||null;
@@ -2859,9 +2658,9 @@ try{checkPromoReturn();}catch(e){}
     buildGarland();
     score=0;ensureCfg(m3.lvl||1);goal=m3Goal(m3.lvl||1);moves=curCfg.moves||M3_MAX_MOVES;combo=0;sel=null;dragFrom=null;
     rng=Math.random;grid=makeBoard();comboUI(0);upd();render();
-    document.getElementById("m3hint").textContent="Собери гирлянду — 10 ламп и бонус!";
-    startSnow();
-    setTimeout(()=>slate("🎄 ПОДТЕКСТ v3 · NEW YEAR"),400);
+    document.getElementById("m3hint").textContent="Собери фонари — 10 огней и бонус!";
+    startFrost();
+    setTimeout(()=>slate("🏮 ПОДТЕКСТ v4 · ДВОР"),400);
     /* Подтягиваем сохранённый уровень с сервера — только после сборки доски,
        иначе инициализация затирала бы пришедший прогресс. */
     loadM3Memory(true).then(function(ok){
@@ -2929,8 +2728,8 @@ $("ts").textContent="v3.4";
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",bind); else bind();
 })();
 
-/* ===== PET + DUEL ===== */
-let PET = null, DUEL = null, DUELQ = 0, DUELSCORE = 0, DUELTARGET = "", DUELQS = [];
+/* ===== PET ===== */
+let PET = null;
 function petBar(label, val, color){
  return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0">'+
   '<span style="font-size:12px;width:74px;color:#9fb6d4">'+label+'</span>'+
@@ -2946,7 +2745,6 @@ async function initPet(){
   loadDuelTargets();
   try{
     const sp = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.start_param) || "";
-    if(sp && sp.indexOf("duel_") === 0){ pvpStart(sp.slice(5)); }
   }catch(e){}
  }catch(e){}
 }
@@ -3050,156 +2848,8 @@ async function petCare(kind){
  if(typeof j.coins==="number"){ S.coins=j.coins; paint(); }
  renderPet();
 }
-async function duelInvite(){
- const inp = document.getElementById("duelFriend");
- const hint = document.getElementById("duelInviteHint");
- const friend = (inp.value||"").trim().replace(/^@/,"");
- if(!friend){ hint.textContent = "Введи юзернейм друга"; return; }
- hint.textContent = "Отправляю вызов…";
- const j = await api2("/api/duel", {action:"invite", friend:friend});
- if(!j || !j.ok){
-   hint.textContent = (j && j.msg) ? j.msg : ((j && j.error==="not enough tickets") ? "Нет билетов конкурса" : "Не удалось отправить вызов");
-   return;
- }
- hint.textContent = "✅ Вызов отправлен! Ждём, пока " + friend + " примет.";
- inp.value = "";
-}
-document.getElementById("duelInviteBtn").onclick = duelInvite;
 
-let PVPCODE = "", PVPQS = [], PVPQ = 0, PVPSCORE = 0, PVPSIDE = "";
-async function pvpStart(code){
- const j = await api2("/api/duel", {action:"pvp_state", code:code});
- if(!j || !j.ok){ banner("Вызов не найден"); return; }
- PVPCODE = code; PVPQS = (j.pvp && j.pvp.qs) || []; PVPQ = 0; PVPSCORE = 0;
- document.getElementById("pvpBattle").style.display = "";
- pvpRender();
-}
-function pvpRender(){
- const box = document.getElementById("pvpOpts");
- const st = document.getElementById("pvpStatus");
- if(PVPQ >= PVPQS.length){
-   document.getElementById("pvpQ").textContent = "Твои ответы приняты. Ждём соперника…";
-   box.innerHTML = "";
-   st.textContent = "Твои очки: " + PVPSCORE;
-   return;
- }
- const q = PVPQS[PVPQ];
- document.getElementById("pvpQ").textContent = q.q;
- document.getElementById("pvpScore").textContent = "Вопрос " + (PVPQ+1) + "/" + PVPQS.length + " · очки " + PVPSCORE;
- let h = "";
- q.o.forEach((o,i)=>{ h += '<button class="opt" data-ch="'+i+'">'+o+'</button>'; });
- box.innerHTML = h;
- box.querySelectorAll("button[data-ch]").forEach(b=>{ b.onclick = ()=>pvpAnswer(q.id, parseInt(b.dataset.ch,10), b); });
-}
-async function pvpAnswer(id, choice, btn){
- const j = await api2("/api/duel", {action:"pvp_answer", code:PVPCODE, id:id, choice:choice});
- if(!j || !j.ok) return;
- if(btn){ btn.style.background = (j.correct ? "#1e6b3a" : "#6b1e2e"); }
- if(typeof j.score === "number") PVPSCORE = j.score;
- const st = document.getElementById("pvpStatus");
- if(j.pvp && j.pvp.status === "finished"){
-   const p = j.pvp;
-   const mine = (p.host && p.host.done) ? p.host : p.guest;
-   const other = (p.host && p.host.done) ? p.guest : p.host;
-   document.getElementById("pvpQ").textContent = "Бой окончен!";
-   document.getElementById("pvpOpts").innerHTML = "";
-   st.textContent = "Ты: " + (mine?mine.score:0) + " · " + (other?other.name:"соперник") + ": " + (other?other.score:0);
-   banner((p.winner && p.winner === (p.host && p.host.done ? "host" : "guest")) ? "🏆 Победа!" : "Поражение — но реванш быстрый");
-   return;
- }
- setTimeout(()=>{ PVPQ++; pvpRender(); }, 700);
-}
-async function pvpCheck(){
- if(!PVPCODE) return;
- const j = await api2("/api/duel", {action:"pvp_state", code:PVPCODE});
- if(!j || !j.ok) return;
- const p = j.pvp;
- if(p && p.status === "finished"){
-   const mine = (p.host && p.host.done) ? p.host : p.guest;
-   const other = (p.host && p.host.done) ? p.guest : p.host;
-   document.getElementById("pvpQ").textContent = "Бой окончен!";
-   document.getElementById("pvpOpts").innerHTML = "";
-   document.getElementById("pvpStatus").textContent = "Ты: " + (mine?mine.score:0) + " · " + (other?other.name:"соперник") + ": " + (other?other.score:0);
- }
-}
-setInterval(pvpCheck, 4000);
 
-async function loadDuelTargets(){
- const j = await api2("/api/duel", {action:"state"});
- if(!j) return;
- DUEL = j;
- const box = document.getElementById("duelBox");
- let html = '<div class="small" style="margin-bottom:6px">Билетов: <b>'+(j.tickets||0)+'</b> · боев сегодня: '+
-   (j.used||0)+"/"+(j.daily_limit||5)+' · ставка '+(j.cost||1)+'</div>';
- const ts = j.targets || [];
- if(!ts.length){ html += '<div class="small">Пока нет соперников. Сыграй в квиз — и ты появишься в списке.</div>'; }
- else{
-   ts.forEach(t=>{
-     html += '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2a1b3d">'+
-      '<div style="flex:1"><b>'+(t.name||"Игрок")+'</b><div style="font-size:11px;color:#9fb6d4">'+
-      'рекорд '+(t.best||0)+' · сила '+(t.power||0)+'</div></div>'+
-      '<button class="pri" data-duel="'+t.uid+'"'+( (j.tickets||0) < (j.cost||1) ? " disabled":"")+'>Бой</button></div>';
-   });
- }
- box.innerHTML = html;
- box.querySelectorAll("button[data-duel]").forEach(b=>{ b.onclick = ()=>duelStart(b.dataset.duel); });
-}
-async function duelStart(uid){
- const j = await api2("/api/duel", {action:"start", target:uid});
- if(!j||!j.ok){
-   if(j&&j.error==="not enough tickets") banner("Нет билетов");
-   else if(j&&j.error==="cooldown") banner("Перезарядка " + Math.ceil((j.wait||0)/60) + " мин");
-   else if(j&&j.error==="daily limit") banner("Лимит боёв на сегодня");
-   else if(j&&j.error==="not hatched") banner("Сначала вылупи питомца");
-   else banner("Не вышло");
-   return;
- }
- const b = j.battle; DUELTARGET = uid; DUELQ = 0; DUELSCORE = 0; DUELQS = b.qs || [];
- document.getElementById("duelBattle").style.display = "";
- document.getElementById("duelTitle").textContent = "Бой: ты vs " + (b.target_name||"Тень");
- duelNextQ(DUELQS);
-}
-function duelNextQ(qs){
- const box = document.getElementById("duelOpts");
- if(DUELQ >= qs.length){
-   document.getElementById("duelQ").textContent = "Все вопросы отвечены.";
-   box.innerHTML = "";
-   document.getElementById("duelFinishBtn").style.display = "";
-   document.getElementById("duelScore").textContent = "Твои очки: "+DUELSCORE;
-   return;
- }
- const q = qs[DUELQ];
- document.getElementById("duelQ").textContent = q.q;
- document.getElementById("duelScore").textContent = "Вопрос "+(DUELQ+1)+"/"+qs.length+" · очки "+DUELSCORE;
- let h = "";
- q.o.forEach((o,i)=>{ h += '<button data-ch="'+i+'" style="width:100%;margin:4px 0;text-align:left">'+o+'</button>'; });
- box.innerHTML = h;
- box.querySelectorAll("button[data-ch]").forEach(b=>{
-   b.onclick = ()=>duelAnswer(q.id, parseInt(b.dataset.ch,10), b);
- });
-}
-async function duelAnswer(id, choice, btn){
- const j = await api2("/api/duel", {action:"answer", target:DUELTARGET, id:id, choice:choice});
- if(!j||!j.ok) return;
- if(btn){ btn.style.background = j.correct ? "#1e6b3a" : "#6b1e2e"; }
- if(j.correct) DUELSCORE = j.score;
- setTimeout(()=>{ DUELQ++; duelNextQ(DUELQS); }, 700);
-}
-async function duelFinish(){
- const j = await api2("/api/duel", {action:"finish", target:DUELTARGET});
- if(!j||!j.ok){ banner("Бой не завершён"); return; }
- const r = j.result;
- if(typeof j.coins==="number"){ S.coins=j.coins; paint(); }
- if(j.pet) PET = j.pet;
- if(j.drop){ shardToast(j.drop); }
- document.getElementById("duelBattle").style.display = "none";
- document.getElementById("duelQ").textContent = "";
- document.getElementById("duelOpts").innerHTML = "";
- document.getElementById("duelFinishBtn").style.display = "none";
- banner(r.win ? ("\U0001F3C6 Победа! +"+r.gained+" билета") : ("\U0001F64F Поражение"+(r.gained?(" · щит спас "+r.gained):"")));
- renderPet(); loadDuelTargets();
-}
-document.getElementById("duelFinishBtn").onclick = duelFinish;
 document.querySelectorAll('.tabs button').forEach(function(b){
  if(b.dataset.v === 'pet'){ b.addEventListener('click', function(){ initPet(); }); }
 });
@@ -3223,19 +2873,6 @@ async function loadGenBox(){
       if(b2&&left>0) b2.textContent="Докупить большой — "+j.price_big+" ⭐ ("+j.count_big+" картинок)";
     } else { box.textContent="Пакет генераций временно недоступен."; }
   }catch(e){ try{box.textContent="Пакет генераций временно недоступен.";}catch(e2){} }
-}
-async function loadAffBox(){
-  var box=$("affBox"); if(!box) return;
-  try{
-    var j=await api2("/api/affiliate",{});
-    if(j&&j.ok){
-      var pct=(j.commission_percent!=null?j.commission_percent:10);
-      var mon=(j.duration_months!=null?j.duration_months:3);
-      box.dataset.link=j.link||"";
-      var st = j.enabled ? ("Программа активна: <b>"+pct+"%</b> на "+mon+" мес.") : ("Программа пока не включена в профиле мини-приложения.");
-      box.innerHTML = st + "<br>Твоя ссылка: <b>"+(j.link||"—")+"</b>";
-    } else { box.textContent="Партнёрская программа временно недоступна."; }
-  }catch(e){ try{box.textContent="Партнёрская программа временно недоступна.";}catch(e2){} }
 }
 function initGen(){
   var b1=$("genBuySmall"), b2=$("genBuyBig"), ab=$("askBtn"), ai=$("askInput"), ac=$("affCopy");
@@ -3262,26 +2899,7 @@ function initGen(){
       ab.disabled=false; ab.textContent="Спросить за 10 ✨";
     };
   }
-  if(ac&&!ac.dataset.on){
-    ac.dataset.on="1";
-    ac.onclick=async function(){
-      var box=$("affBox");
-      var link=box&&box.dataset.link?box.dataset.link:"";
-      if(!link){
-        try{
-          var j=await api2("/api/affiliate",{});
-          if(j&&j.ok) link=j.link||"";
-        }catch(e){}
-      }
-      if(!link){ banner("Ссылка пока недоступна"); return; }
-      try{
-        if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(link); banner("Ссылка скопирована"); }
-        else { banner(link); }
-      }catch(e){ banner(link); }
-    };
-  }
-  loadGenBox();
-  loadAffBox();
+    loadGenBox();
 }
 
 

@@ -198,7 +198,6 @@ PACKS = {
     "coins_500": (500, "500 монет"),
     "lives":     (200, "+1 жизнь"),
     "noads":     (350, "Без рекламы"),
-    "contest_entry": (100, "5 билетов в розыгрыш"),
     # Реферальный пакет: 100 монет за 80 звёзд вместо 100. Купон даётся
     # пригласившему за каждого нового друга и тратится один раз.
     "coins_100_ref": (80, "100 монет (по рефералке)"),
@@ -900,7 +899,7 @@ def gift_fund_spend(d, units):
     return True
 
 ALIAS = {"buy": "coins_100", "buy:lives": "lives", "buy:noads": "noads",
-          "buy:contest_entry": "contest_entry", "buy:fall_boost": "fall_boost",
+          "buy:fall_boost": "fall_boost",
           "buy:freeze_stars": "freeze_stars",
           "buy:gen_pack": "gen_pack", "buy:gen_pack_big": "gen_pack_big"}
 
@@ -923,7 +922,6 @@ def apply_referral(user_id, payload):
     a1["invited"] = a1.get("invited", 0) + 1
     # Звёздный купон: -20 звёзд на следующую покупку 100 монет.
     a1["ref_coupon"] = True
-    contest_add_points(d, a1, "ref", 25); bp_add_points(d, a1, "ref")
     a2["coins"] += 20
     # Milestone: every 3 friends -> +100 coins to the inviter
     milestone = a1["invited"] % 3 == 0
@@ -950,19 +948,11 @@ async def start(message: types.Message):
     if payload == "buy:freeze":
         await send_invoice(message.chat.id, "freeze_stars", message.from_user.id)
         return
-    if payload == "buy:contest_entry":
-        await send_invoice(message.chat.id, "contest_entry", message.from_user.id)
-        return
     if payload == "ref":
         await referral(message)
         return
     # Приглашение в дуэль: t.me/<bot>?start=duel_<код>.
     # Гость жмёт "Принять вызов" — и мы регистрируем его в бою.
-    if payload.startswith("duel_"):
-        code = payload[5:].strip()
-        ok, txt = await accept_duel_invite(message, code)
-        await message.answer(txt, parse_mode="HTML")
-        return
     # Старые рекламные посты вели на /play — открываем игру, а не просто текст.
     # Telegram не даёт web_app-кнопки в постах канала, поэтому реклама всегда
     # ведёт в личку с ботом, и уже бот открывает Mini App с меткой источника.
@@ -1355,90 +1345,6 @@ def grant(user_id, payload):
     d = load_store()
     u = str(user_id)
     acc = d.setdefault(u, {"coins": 0, "lives": 0, "noads": False, "charges": []})
-    if payload == "test_1star": acc["coins"] += 1
-    elif payload == REF_COUPON_PACK:
-        acc["coins"] += 100
-        acc["ref_coupon"] = False
-    elif payload == "coins_100": acc["coins"] += 100
-    elif payload == "coins_500": acc["coins"] += 500
-    elif payload == "lives": acc["lives"] += 1
-    elif payload == "noads": acc["noads"] = True
-    elif payload == "pet_stage":
-        acc = acc_of(d, user_id)
-        p = pet_acc(acc)
-        if not p.get("species"):
-            return acc
-        cost, stage = pet_stage_up_cost(p)
-        if stage >= PET_STAGE_UP_MAX or cost <= 0:
-            return acc
-        # Оплата могла прийти, когда стадия уже сменилась: цену берём
-        # по текущей стадии, но не ниже уже оплаченной.
-        paid = PACKS.get("pet_stage", (100, ""))[0]
-        target = PET_STAGES[stage]["xp"]
-        old_stage = pet_stage_for(int(p.get("xp", 0)), True)
-        p["xp"] = max(int(p.get("xp", 0)), target)
-        new_stage = pet_stage_for(int(p["xp"]), True)
-        p["stage"] = new_stage
-        if new_stage > old_stage:
-            p["shields"] = int(p.get("shields", 1)) + 1
-        acc["pet_stage_buys"] = int(acc.get("pet_stage_buys", 0)) + 1
-        acc["pet_stage_last"] = int(time.time())
-    elif payload == "fall_boost":
-        acc = acc_of(d, user_id)
-        st = acc.setdefault("star", {})
-        st["boost_until"] = max(int(st.get("boost_until", 0)), int(time.time()) + FALL_BOOST_PACK_TTL)
-        # Взнос в общий пул: 80% — активным игрокам, 20% — проект.
-        stars_paid = PACKS.get("fall_boost", (PACK_FALL_BOOST, ""))[0]
-        _dist, _margin, _guar = pool_contribute(user_id, stars_paid)
-        # Гарантированный возврат: 35% взноса осколками, сразу и без RNG.
-        if _guar > 0:
-            shards_add(acc, _guar, "boost_guarantee")
-        st["guaranteed"] = int(st.get("guaranteed", 0)) + _guar
-        st["contributed"] = int(st.get("contributed", 0)) + int(stars_paid) * STAR_PACK
-        st["pool_earned"] = int(st.get("pool_earned", 0))
-        logging.info("POOL contrib user=%s stars=%s dist=%s margin=%s",
-                     user_id, stars_paid, _dist, _margin)
-    elif payload in ("gen_pack", "gen_pack_big"):
-        acc = acc_of(d, user_id)
-        n = GEN_PACK_COUNT if payload == "gen_pack" else GEN_PACK_BIG_COUNT
-        acc["gen_left"] = int(acc.get("gen_left", 0)) + n
-        acc["gen_total"] = int(acc.get("gen_total", 0)) + n
-    elif payload == "freeze_stars":
-        acc = acc_of(d, user_id)
-        st = acc.setdefault("freeze", {})
-        st["tokens"] = int(st.get("tokens", 0)) + 1
-    elif payload in SUBSCRIPTION_TIERS:
-        # Покупка/продление подписки. Telegram присылает renewed=True при
-        # автопродлении — продлеваем от текущего конца, а не от сегодня,
-        # чтобы не «съедать» оплаченные дни.
-        stars, _name, _desc, bonus = SUBSCRIPTION_TIERS[payload]
-        st = acc.setdefault("sub", {})
-        now = int(time.time())
-        base = int(st.get("until", 0) or 0)
-        if base < now:
-            base = now
-        st["until"] = base + SUB_DAYS * 86400
-        st["tier"] = payload
-        st["stars_total"] = int(st.get("stars_total", 0)) + stars
-        st["shards_day"] = int(bonus.get("shards_day", 0))
-        st["noads"] = bool(bonus.get("noads"))
-        st["lives_week"] = int(bonus.get("lives_week", 0))
-        st["boost_month"] = int(bonus.get("boost_month", 0))
-        st["last_pay"] = now
-        # ВАЖНО: acc["noads"] — это вечная покупка «Без рекламы» за 350 Stars.
-        # Подписка её не даёт, иначе подписчик покупал бы вечную отключку
-        # за 100 Stars в месяц. Отключение рекламы по подписке живёт в st["noads"]
-        # и отключается вместе с подпиской.
-        logging.info("SUB user=%s tier=%s until=%s", user_id, payload, st["until"])
-    elif payload == "contest_entry":
-        acc = acc_of(d, user_id)
-        tier = active_tier(acc)
-        if not tier:
-            return acc
-        c = contest_tickets(acc)
-        row = c["tiers"].setdefault(tier["id"], {"points": 0, "paid_tickets": 0, "tickets": 0})
-        row["tickets"] = int(row.get("tickets", 0)) + CONTEST_TICKETS_PAID
-        row["paid_tickets"] = int(row.get("paid_tickets", 0)) + CONTEST_TICKETS_PAID
     save_store(d)
     return acc
 
@@ -1557,16 +1463,6 @@ def revoke(user_id, payload):
             shards_add(acc, -min(_g, guarantee), "boost_revoke")
         _pool_save(pp)
         return True
-    if payload == "contest_entry":
-        tier = active_tier(acc)
-        if tier:
-            c = contest_tickets(acc)
-            row = c["tiers"].setdefault(tier["id"], {"points": 0, "paid_tickets": 0, "tickets": 0})
-            take = min(int(row.get("paid_tickets", 0)), CONTEST_TICKETS_PAID)
-            row["paid_tickets"] = max(0, int(row.get("paid_tickets", 0)) - take)
-            row["tickets"] = max(0, int(row.get("tickets", 0)) - take)
-            return True
-        return False
     return False
 
 
@@ -1836,15 +1732,6 @@ def track_source(parts, body_source=""):
         raw = ""
     if not raw:
         raw = str(body_source or "")
-    if raw:
-        raw = raw.strip()
-        # Метка приглашения в дуэль — не рекламный источник, в статистику не идёт.
-        if raw.startswith("duel_"):
-            return "direct"
-        if raw.startswith("ch_"):
-            src = raw[:SRC_MAX_LEN]
-        elif raw:
-            src = raw[:SRC_MAX_LEN]
     return src or "direct"
 
 
@@ -1921,35 +1808,123 @@ def acc_of(d, uid):
 # Тот же формат, что у QUIZ_BANK: q — текст, o — 4 варианта, c — индекс
 # правильного, h — подсказка. Добавлен в конец, чтобы индексы старых
 # вопросов (уже отвеченных игроками) не сдвинулись.
-NY_QUESTIONS = [
- {"q": "31 декабря, 23:50. Он пишет «ты где?» Это…", "o": ["Случайно — праздник", "Проверяет, будешь ли ты с ним", "Он ищет, кого позвать в полночь", "Ему нечего делать"], "c": 1, "h": "Новый год не отменяет подтексты."},
- {"q": "«Не буду ждать 12-го, приду с подарками» — в 23:55", "o": ["Точно придёт", "Точно опоздает", "Придёт, но без подарков", "Случайно врёт"], "c": 2, "h": "Слово «но» — вот где подтекст."},
- {"q": "Фотка ёлки с подписью «одна без тебя»", "o": ["Просто фото", "Намёк на тебя", "Жалуется", "Хвастается"], "c": 1, "h": "«Одна» — ключевое слово."},
- {"q": "«Соскучился» в первый час нового года", "o": ["Правда скучал", "Пьяный и не контролирует", "Просто традиция", "Сарказм"], "c": 0, "h": "Новый год делает людей искренними. Почти."},
- {"q": "Отправил открытку «С Новым годом!» и не написал ни слова", "o": ["Поздравил и всё", "Отправил всем одинаково", "Ждёт ответа именно от тебя", "Забыл текст"], "c": 2, "h": "Открытка без слов — это вопрос."},
- {"q": "Голосовое в 00:03 длиной 40 секунд с смехом", "o": ["Веселился", "Пил", "Записывал приветствие", "Хочет поговорить с тобой"], "c": 3, "h": "Тринадцать минут до Нового года он выбрал звонок тебе."},
- {"q": "«Праздник без тебя — не праздник». В ответ — эмодзи 🎄", "o": ["Искренне", "Сарказм", "Отмахивается", "Не понял"], "c": 1, "h": "Эмодзи после искреннего текста = смягчение."},
- {"q": "Он забронировал ресторан на 31-е. Без твоего имени", "o": ["Для себя и друзей", "Сюрприз для тебя", "Планы с другими", "Ошибся"], "c": 1, "h": "Бронируют и забывают переименовать. Редко."},
- {"q": "«Я в этом году хочу, чтобы ты…» — и замолчал", "o": ["Ушёл", "Случайно", "Ждёт, что ты договоришь", "Проверяет, спросишь ли"], "c": 3, "h": "Пауза в личном сообщении — всегда приглашение говорить."},
- {"q": "Прислал 10 гирлянд из эмодзи. Без текста", "o": ["Просто красиво", "Напоминание про ёлку в вашей переписке", "Случайно", "Заглушка"], "c": 1, "h": "Десять гирлянд — это не «просто красиво»."},
- {"q": "«У нас первый Новый год вместе?» — в 23:58", "o": ["Романтика", "Напоминание о расстании", "Проверка на адекватность", "Он пьян"], "c": 2, "h": "Вопрос про «у нас» в предновогоднюю ночь — это тест."},
- {"q": "Позвонил в 23:59 и не сказал ни слова 5 секунд", "o": ["Забыл, что говорить", "Проверял, спишь ли ты", "Случайно нажал", "Хотел услышать твой голос"], "c": 3, "h": "Молчание в трубке — тоже подтекст."},
- {"q": "«Если будешь одна — я приду»", "o": ["Романтика", "Он уверен, что ты будешь с кем-то", "Просто вежливость", "Намёк на ревность"], "c": 1, "h": "«Если» вместо «когда»."},
- {"q": "В новогоднюю ночь прислал только «🥳»", "o": ["Праздновал", "Тоска один", "Ждал разговора с тобой", "Случайно"], "c": 2, "h": "Минимум символов в максимум внимания."},
- {"q": "«Каждый год будем вместе», сказанное под бой курантов", "o": ["Правда", "Планы на пьяную голову", "Просто пожелание", "Обещание"], "c": 2, "h": "Под бой курантов обещают все."},
- {"q": "Отправил рецепт оливье в 2 часа ночи", "o": ["Делится рецептом", "Не спит и думает о тебе", "Хвастается готовкой", "Случайно"], "c": 1, "h": "Рецепт в 2 ночи — это «мне грустно и одиноко»."},
- {"q": "«Все вокруг смотрят сериал, я один»", "o": ["Жалуется", "Намёк, что позовёт тебя", "Просто делится", "Ищет компанию"], "c": 1, "h": "«Один» в новогоднюю ночь — приглашение."},
- {"q": "«Если не спишь — напиши»", "o": ["Предложение", "Проверка, не спишь ли ты", "Оставлен на всякий случай", "Разговор"], "c": 0, "h": "Это не «на всякий случай»."},
- {"q": "Прислал фото себя в шапке с ёлкой", "o": ["Показать настроение", "Требует внимания", "Случайно", "Хвастается"], "c": 1, "h": "Фото себя без подписи = «посмотри на меня»."},
- {"q": "«В следующем году я хочу, чтобы всё было иначе»", "o": ["Общие планы", "Он имеет в виду вас", "Про настроение", "Ничего конкретного"], "c": 1, "h": "«Иначе» — значит «не как сейчас»."},
- {"q": "Тишина в 00:00. Первое сообщение в новом году — от него", "o": ["Случайно", "Он специально ждал полуночи", "Поздравление с опозданием", "Автоответ"], "c": 1, "h": "Кто-то ждал полуночи."},
- {"q": "«У меня подарок, но я не знаю, дарить ли»", "o": ["Сомневается в подарке", "Сомневается в тебе", "Интригует", "Забыл"], "c": 2, "h": "Интрига — тоже подарок."},
- {"q": "Прислал фото мандарина и «вкусного»", "o": ["Просто ест", "Делится", "Скучает", "Просит прийти"], "c": 2, "h": "Фото еды в 3 часа ночи — это одиночество."},
- {"q": "«С 1 января я другие планы»", "o": ["Отпуск", "Расстание", "Приглашение на новогоднее свидание", "Работа"], "c": 2, "h": "Планы на 1 января без деталей."},
- {"q": "Голосовое: «Слушай, я тут подумал…» и обрыв", "o": ["Он запился", "Забыл мысль", "Намеренно интригует", "Разговор прервали"], "c": 2, "h": "Оборванная фраза в 4 вариантах всегда про «скажи первым»."},
- {"q": "«Лучший подарок — это ты», 00:01", "o": ["Комплимент", "Поздравление по отправке", "Он пьян", "Намёк на секс"], "c": 0, "h": "В 00:01 люди говорят правду."},
- {"q": "«Не обещаю ничего, но план есть»", "o": ["Интрига", "Отказ", "Лень", "Нет плана"], "c": 0, "h": "Плана нет — но он бы нашёл, если бы захотел."},
+# ---------------- Банк вопросов «Двор» (Подтекст: Наследие Драконов) ----------------
+# Тот же формат, что у QUIZ_BANK: q — текст, o — 4 варианта, c — индекс
+# правильного, h — подсказка. Добавлен в конец, чтобы индексы старых
+# вопросов (уже отвеченных игроками) не сдвинулись.
+DW_QUESTIONS = [
+ {
+  "q": "В Таверне игрок кричит: «Верни гиамбир… слышишь?» Что он имеет в виду?",
+  "o": [
+   "Просит вернуть траву, которую ты выкопал без спроса",
+   "Требует отдать гиамбир в обмен на щуку",
+   "Приказывает стражам конфисковать твой инвентарь",
+   "Просто любит слово «гиамбир»"
+  ],
+  "c": 0,
+  "h": "Это крик из приватизационных войн: «верни то, что присвоил». Фраза старая, уже «канула в лету», но отголоски доносятся из дальних уголков Фэо."
+ },
+ {
+  "q": "«Кто их найдёт — куплю сразу… если кому надпись не понравится, материте Слоновского». О чём речь?",
+  "o": [
+   "Торговец ищет вещи и кивает на Слоновского как на крайнего",
+   "Просит модераторов снести объявление",
+   "Угрожает репортом в Лигу благорасов",
+   "Хвалит Слоновского за смелость"
+  ],
+  "c": 0,
+  "h": "Классика форума: «купи сразу» + перекладывание ответственности. Слоновский тут крайний, но виноват всегда тот, кто слабее."
+ },
+ {
+  "q": "В чате кто-то пишет: «Слон посоветовал тут написать». Что произошло?",
+  "o": [
+   "Слон реально вошёл в чат и всех позвал",
+   "Это отсылка к ивенту «Раздача слонов» — девиз «Жадность — не порок!»",
+   "Человек кликнул на рекламу",
+   "Просьба не спамить в чат"
+  ],
+  "c": 1,
+  "h": "«Слон» — персонаж официального ивента «Раздача слонов», а его девиз «Жадность — не порок!» живёт на сайте до сих пор."
+ },
+ {
+  "q": "«Отдай мой гиамбир))) Вечная жизнь создана для игр майлРУ (с)». Как читать?",
+  "o": [
+   "Шутка человека, который реально злится на аукцион",
+   "Искренняя просьба о помощи",
+   "Реклама стороннего проекта",
+   "Прощание перед уходом из игры"
+  ],
+  "c": 0,
+  "h": "Три скобки вместо злости. Игра — для жизни, но игрок пишет это в приступе обиды за свой ресурс."
+ },
+ {
+  "q": "«Мне нужен телохранитель, и даю на заклад 5 пудов гиамбира лучшего чем вы, достопочтенный черный рыцарь». Кто это?",
+  "o": [
+   "Чернокнижник торгует рецептами",
+   "Торговец ресурсами, который нанимает охрану",
+   "Гильдия Стражей набирает людей",
+   "Автор гайда про частную собственность"
+  ],
+  "c": 1,
+  "h": "Фраза из гайда «Профессиональная этика». Ресурс — валюта заботы: лучше отдать пять пудов, чем объяснять, откуда они."
+ },
+ {
+  "q": "«Травма на 100 дней за гиамбир выкопаный без разрешения, которую никто не полечит, потому что это очень очень дорого!». О чём человек?",
+  "o": [
+   "О покупке лечебного свитка",
+   "Об оштрафе за копейку без спроса, который никто не отменит",
+   "О травме персонажа от мобов",
+   "О том, что гиамбир кончился"
+  ],
+  "c": 1,
+  "h": "Классика: цена нарушения невыносима, поэтому все всё понимают — и всё равно копают."
+ },
+ {
+  "q": "«Стражи никогда не занимались подобными нарушениями. На вершине форума всегда Эльфы. Это неоспоримо. Эльфийская модерация. (С))». Что тут происходит?",
+  "o": [
+   "Официальная просьба эльфам разобраться",
+   "Ироничный намёк: нарушители сидят на самом верху и модерация им подыгрывает",
+   "Жалоба на медленную модерацию",
+   "Приглашение в Эльфийскую модерацию"
+  ],
+  "c": 1,
+  "h": "Форумный фарс: все всё знают, но сказать вслух — себе дороже. Отсюда и «неоспоримо»."
+ },
+ {
+  "q": "«Думаешь в итоге, дрогну и буду сдавать вам чернила — не буду… Делать их не буду…» (Запыха). О чём спор?",
+  "o": [
+   "О том, что скупать ингредиенты на бирже вредно для всех",
+   "О том, что автор торгует, но отказывается продавать",
+   "О цене зелья на аукционе",
+   "О задержке вывода с аукциона"
+  ],
+  "c": 0,
+  "h": "Скупка на бирже сбивает цену — это бьёт по тем, кто добывает честно. Классический «ценовой сговор» по мнению игрока."
+ },
+ {
+  "q": "«Больше никто не бегал друг за другом по локациям с криками „верни гиамбир… слышишь?“, ведь копать тоже было некогда». Это…",
+  "o": [
+   "Ностальгия: так заканчиваются приватизационные войны",
+   "Жалоба на медленные серверы",
+   "Реклама фарма",
+   "Объявление о наборе в пати"
+  ],
+  "c": 0,
+  "h": "Гайд «Гиперфиксация». Ностальгическая ирония: формально всё изменилось, но крик остался в памяти."
+ },
+ {
+  "q": "«Круто рулите, так держать!» — и подпись смайлик. Что имел в виду автор?",
+  "o": [
+   "Искреннюю благодарность администрации",
+   "Сарказм: «рулите» = «испортили»",
+   "Просьбу срочно что-то исправить",
+   "Просто пошутил в общем чате"
+  ],
+  "c": 1,
+  "h": "Форумный сарказм: хвалить, чтобы попросить. «Так держать» здесь звучит как «ну и ладно»."
+ }
 ]
+
 
 
 # ---------------- Ретеншен: ежедневная серия ----------------
@@ -2220,7 +2195,6 @@ async def apply_referral_star(user_id, payload):
     # (порог активности). Мёртвые регистрации не платят нам Stars.
     a2.setdefault("ref_pending", {})["inviter"] = inviter
     a2.setdefault("ref_pending", {})["quizzes"] = 0
-    contest_add_points(d, a1, "ref", 25); bp_add_points(d, a1, "ref")
     a2["coins"] += 20
     milestone = a1["invited"] % 3 == 0
     if milestone:
@@ -2614,17 +2588,16 @@ async def api_action(request):
     return web.json_response(resp)
 QUIZ_BANK = [{"q": "Он написал «ок» в 23:41. Это значит…", "o": ["Всё хорошо, спит", "Что-то не так, но он не хочет говорить", "Он в душе", "Просто не заметил"], "c": 1, "h": "23:41 — не время для «ок»."}, {"q": "«Мне всё равно» + стикер с котом. Это…", "o": ["Ему реально всё равно", "Он недоволен, но прячет это", "Он отправляет котят всем подряд", "Он грустный"], "c": 1, "h": "Стикер = смягчение."}, {"q": "Ты спрашиваешь «ты со мной?». Ответ: «да». Это…", "o": ["Точно да", "Скорее да, но с сомнениями", "Он не понял вопрос", "Нет"], "c": 1, "h": "Односложный «да» — классика."}, {"q": "Голосовое на 4 минуты в ответ на «ты где?»", "o": ["Он раздражён", "Он опаздывает и нервничает", "У него проблемы", "Ему нечего сказать"], "c": 1, "h": "Ты спросила про «где», получила эссе."}, {"q": "«Ладно, давай как скажешь». Это…", "o": ["Он реально так думает", "Он раздражён и отдал выбор тебе", "Ему всё равно", "Он в восторге"], "c": 1, "h": "«Как скажешь» = «делай сама, я не хочу»."}, {"q": "Читает сообщения, отвечает через 4 часа", "o": ["Спит", "Прокручивает ленту, но ты не настолько важна", "Он на совещании", "Забыл"], "c": 1, "h": "Онлайн, но не в приоритете."}, {"q": "«Мне нравится твой стиль». Это…", "o": ["Комплимент", "Ирония", "Просто вежливость", "Просьба купить что-то"], "c": 1, "h": "Слишком общо для комплимента."}, {"q": "Фото с вечеринки, 6 подруг, ни тебя, ни подписи", "o": ["Он в восторге", "Намекает на «а где ты»", "Случайно", "Это его сестра"], "c": 1, "h": "Подпись — часть сообщения."}, {"q": "Три часа тишины, потом «как ты?»", "o": ["Ему реально важно", "Вспомнил, чтобы снять вину", "Ему скучно", "Ищет, с кем поговорить"], "c": 1, "h": "Тайминг всё говорит."}, {"q": "«Не переживай»", "o": ["Точно всё будет хорошо", "Есть что скрывать", "Он не знает, что сказать", "Ему всё равно"], "c": 1, "h": "Слова утешения = тревога."}, {"q": "Он выбирает ресторан и шлёт ссылку на 40-е место", "o": ["Случайно", "В восторге от выбора", "Забыл", "Проверяет, полезешь ли ты"], "c": 2, "h": "Сороковое место — не ошибка."}, {"q": "«Позвони, если что»", "o": ["Никогда не позвонит", "Позвонит, если что случилось", "Ждёт звонка прямо сейчас", "Он занят"], "c": 2, "h": "Фраза-отказ и фраза-приглашение одновременно."}, {"q": "На «привет» отвечает через 40 минут «привет-привет»", "o": ["Был занят", "Откладывал разговор", "Ему неинтересно", "Печатал одной рукой"], "c": 1, "h": "Двойное «привет» = неловкость."}, {"q": "Значок 💐 через 2 минуты после «увидимся в 8»", "o": ["Подарок", "Отмена планов", "Просто так", "Наезд"], "c": 1, "h": "Отмена планов редко приходит с цветами."}, {"q": "Не спрашивала — сам прислал фото с отпуска", "o": ["Ему скучно без тебя", "Показать, что там красиво без тебя", "Просто делится", "Хвастается"], "c": 0, "h": "Пишет первым = ты в мыслях."}, {"q": "«Может, лучше без меня?»", "o": ["Точно лучше с ним", "Скрытая просьба остаться", "Он реально думает так", "Нет"], "c": 1, "h": "Вопрос «может» — это просьба."}, {"q": "Пересылает мем про бывших", "o": ["Просто мем", "Намек на тебя", "Грустит", "Флиртует"], "c": 1, "h": "Случайных мемов про бывших не бывает."}, {"q": "Отвечает на голосовое голосовым на 12 минут", "o": ["Есть что сказать", "Бесится", "Хочет поговорить", "Пересказывает историю"], "c": 0, "h": "Ответ голосовым = диалог, а не спор."}, {"q": "«Ты как?» — «нормально». В 2 часа ночи.", "o": ["Всё хорошо", "Не очень", "Не хочет отвечать", "Не в дуге"], "c": 1, "h": "Ночь — время честных ответов."}, {"q": "Скидывает песню без комментария", "o": ["Просто поделился", "Это о тебе", "Хочет поговорить", "Забыл"], "c": 1, "h": "Песня = сообщение."}, {"q": "«А помнишь, ты тогда сказала…» — про то, что ты забыла", "o": ["Хочет напомнить", "Хочет поговорить о вас", "Проверяет память", "Собирается ссориться"], "c": 1, "h": "Он помнит больше, чем ты."}, {"q": "Предложил встретиться «на нейтральной территории»", "o": ["Нейтрально", "Не хочет, чтобы ты шла к нему", "Боится, что будет у тебя", "Ему так удобнее"], "c": 1, "h": "Нейтральная территория = зона комфорта."}]
 
-# Новогодние вопросы добавляются ПОСЛЕ определения QUIZ_BANK,
+# Вопросы «Двора» добавляются ПОСЛЕ определения QUIZ_BANK,
 # иначе NameError при импорте и деплой падает.
-QUIZ_BANK = QUIZ_BANK + NY_QUESTIONS
+QUIZ_BANK = QUIZ_BANK + DW_QUESTIONS
 
-# Смещение новогоднего банка фиксируем ЗДЕСЬ, а не вычисляем от len(QUIZ_BANK)
+# Смещение банка «Двор» фиксируем ЗДЕСЬ, а не вычисляем от len(QUIZ_BANK)
 # позже: дальше банк дополняется пакетами (quiz_pack), и вычисление
-# «len(QUIZ_BANK) - len(NY_QUESTIONS)» указывало уже не на новогодние
-# вопросы, а на хвост банка. Из-за этого в ноябре «челлендж дня» стабильно
-# выпадал на новогоднюю тематику.
-NY_OFFSET = len(QUIZ_BANK) - len(NY_QUESTIONS)
-NY_END = len(QUIZ_BANK)
+# «len(QUIZ_BANK) - len(DW_QUESTIONS)» указывало уже не на вопросы «Двора»
+# вопросы «Двора», а на хвост банка.
+DW_OFFSET = len(QUIZ_BANK) - len(DW_QUESTIONS)
+DW_END = len(QUIZ_BANK)
 
 # Расширенные пули лежат отдельным модулем: bot.py и так уже большой,
 # а контент удобно править не трогая логику.
@@ -2648,42 +2621,31 @@ except Exception as _qp_e2:  # noqa: BLE001
 
 _daily_state = {}
 
-def ny_offset():
-    """Индекс, с которого новогодние вопросы лежат в общем QUIZ_BANK.
+def dw_offset():
+    """Индекс, с которого вопросы «Двора» лежат в общем QUIZ_BANK.
 
-    Новогодние вопросы добавлены в конец базового банка, поэтому их индексы
+    Вопросы «Двора» добавлены в конец базового банка, поэтому их индексы
     в QUIZ_BANK глобальные — ответы в /api/answer остаются валидными.
-    Значение фиксировано при сборке банка (NY_OFFSET): банк потом растёт
+    Значение фиксировано при сборке банка (DW_OFFSET): банк потом растёт
     за счёт quiz_pack, и пересчёт по len() давал бы неверную точку.
     """
-    return NY_OFFSET
+    return DW_OFFSET
 
 
-def ny_season():
-    """Новогодняя тематика включается только в декабре и январе.
-
-    В остальные месяцы новогодние вопросы не показываем: игрок в ноябре
-    не должен получать вопросы про ёлку и полночь.
-    """
-    try:
-        import datetime
-        return datetime.date.today().month in (12, 1)
-    except Exception:
-        return False
+def dw_season():
+    """Тематика «Двор» теперь постоянная — сезонных окон больше нет."""
+    return True
 
 
 def _pool_indices(season=None):
     """Индексы вопросов, которые сейчас уместно показывать.
 
-    Вне сезона новогодние вопросы исключены полностью.
+    Вопросы «Двора» доступны всегда.
     """
     if season is None:
-        season = ny_season()
+        season = dw_season()
     total = len(QUIZ_BANK)
-    if season:
-        return list(range(total))
-    return [i for i in range(total)
-            if not (NY_OFFSET <= i < NY_END)]
+    return list(range(total))
 
 
 def daily_pick(uid):
@@ -2691,7 +2653,7 @@ def daily_pick(uid):
 
     Индекс зависит только от даты: без uid у каждого игрока был бы свой
     «челлендж дня», хотя обещано одно и то же задание.
-    В декабре и январе — новогодний банк, в остальное время — общий.
+    Из банка «Двор».
     """
     d = None
     try:
@@ -2708,11 +2670,9 @@ def daily_pick(uid):
             mm = int(d[5:7])
         except Exception:
             mm = 0
-        if mm in (12, 1) and NY_QUESTIONS:
-            idx = ny_offset() + (h % len(NY_QUESTIONS))
+        if DW_QUESTIONS:
+            idx = dw_offset() + (h % len(DW_QUESTIONS))
         else:
-            # Вне сезона берём из общего пула БЕЗ новогодних вопросов,
-            # иначе «челлендж дня» в ноябре был бы про ёлку.
             pool = _pool_indices(season=False)
             idx = pool[h % len(pool)] if pool else (h % len(QUIZ_BANK))
         _daily_state[key] = idx
@@ -2786,7 +2746,7 @@ async def api_quiz_public(request):
 
     Без init_data сервер не может проверить ответ и начислить награду,
     поэтому здесь отдаём вопрос вместе с правильным вариантом, а очки
-    считаются на клиенте. Банк — общий и свежий, без новогодних вопросов
+    считаются на клиенте. Банк — общий и свежий, включая вопросы «Двора»
     вне сезона, поэтому вопросы не повторяются и не выпадают по кругу.
     """
     try:
@@ -2884,62 +2844,6 @@ async def api_answer(request):
 
     drop_units = 0
     drop_reason = ""
-    if good:
-        acc["coins"] += 10
-        acc["streak"] += 1
-        tourney_add(d, acc, 10)
-        contest_add_points(d, acc, "quiz", 10); bp_add_points(d, acc, "quiz")
-        _pet_stage_new = pet_add_xp(d, acc, "quiz")
-        acc["quiz_streak"] = int(acc.get("quiz_streak", 0)) + 1
-        # Порог активации реферала: 3 квиза у приглашённого.
-        _rp = acc.get("ref_pending")
-        if isinstance(_rp, dict) and _rp.get("inviter"):
-            _rp["quizzes"] = int(_rp.get("quizzes", 0)) + 1
-            if int(_rp["quizzes"]) >= REF_ACTIVATION_QUIZZES:
-                _inv = int(_rp["inviter"])
-                acc["ref_pending"] = {}
-                # Пишем в ТОТ ЖЕ стор d, что и обработчик квиза: отдельный
-                # load_store/save_store здесь затирался последующим
-                # save_store(d) основного обработчика, и бонус терялся.
-                _a1 = acc_of(d, _inv)
-                _a1["ref_activated"] = int(_a1.get("ref_activated", 0)) + 1
-                _a1["coins"] = int(_a1.get("coins", 0)) + REF_ACTIVATION_BONUS
-                _a1["ref_coupon"] = True
-                # Пригласившему - осколок за активацию: друг реально играет.
-                shards_add(_a1, REF_ACTIVATION_SHARDS, "ref_activated")
-        # Осколок за серию: чем длиннее серия, тем выше шанс и тем крупнее кусок.
-        if acc["quiz_streak"] >= 3:
-            _u, _r = try_drop_shard(acc, "quiz")
-            if _u:
-                drop_units = _u
-                drop_reason = "за серию правильных ответов"
-                logging.info("SHARD user=%s units=%s quiz", uid, _u)
-        # Выплата из общего пула: вклад бустеров перетекает к активным игрокам.
-        _pool_u = pool_payout(acc, "quiz")
-        if _pool_u:
-            drop_units += _pool_u
-            drop_reason = "из общего котла" if not drop_reason else drop_reason + " + из общего котла"
-            logging.info("POOL payout user=%s units=%s quiz", uid, _pool_u)
-        if not chal.get("done"):
-            chal["done"] = 1
-            acc["coins"] += 30
-            if int(chal.get("streak", 0)) >= 3:
-                acc["coins"] += 50
-        if acc["quiz_streak"] >= 10:
-            unlock(acc, "quiz10")
-            acc["coins"] += 50
-        if acc["streak"] % 5 == 0:
-            acc["coins"] += 25
-        acc["best"] = max(acc.get("best", 0), acc["streak"])
-        lvl = 1 + acc["best"] // 100
-        if lvl > acc.get("level", 1):
-            acc["level"] = lvl
-            acc["lives"] = min(9, acc["lives"] + 1)
-    else:
-        acc["coins"] = max(0, acc.get("coins", 0) - 5)
-        acc["streak"] = 0
-        acc["quiz_streak"] = 0
-        acc["lives"] = max(1, acc["lives"] - 1)
     save_store(d)
     return web.json_response({"ok": True, "correct": good, "answer": q["o"][q["c"]],
                               "hint": q["h"], "drop": int(drop_units),
@@ -3030,7 +2934,7 @@ def m3_goal(level):
     return int(round(M3_BASE_GOAL * (M3_GOAL_GROWTH ** (lv - 1))))
 
 ACHIEVEMENTS = [
-    ("first_light",  "🎄 Первая гирлянда",  "Зажги 10 ламп за один заход"),
+    ("first_light",  "🏮 Первый фонарь",  "Зажги 10 фонарей за один заход"),
     ("combo5",       "⚡ Комбо ×5",        "Собери цепочку из 5 совпадений"),
     ("combo8",       "🔥 Комбо ×8",        "Собери цепочку из 8 совпадений"),
     ("level5",       "⭐ Уровень 5",       "Пройди 5 уровней"),
@@ -3101,129 +3005,6 @@ async def api_m3(request):
             return default
         return max(lo, min(hi, v))
 
-    if action == "save":
-        level = num("level", m.get("lvl", 1), 1, 9999)
-        score = num("score", 0, 0, 10 ** 9)
-        moves = num("moves", m3_max_moves(level_hint(body, m)), 0, M3_MAX_MOVES)
-        garland = num("garland", 0, 0, 10 ** 7)      # всего гирлянд за всё время
-        lamps = num("lamps", 0, 0, M3_GARLAND_MAX)    # ламп в текущей гирлянде
-        combo = num("combo", 0, 0, 99)
-        # Прогресс целей уровня: собрано фигурок (по типам), сломано тупиков, зажжено ламп
-        need = body.get("need") or {}
-        n_types = {}
-        try:
-            for k, v in (need.get("type") or {}).items():
-                n_types[str(k)[:2]] = max(0, min(9999, int(v)))
-        except Exception:
-            n_types = {}
-        # Клиент шлёт прогресс целей ВНУТРИ need ({type,blocks,lamps}).
-        # Раньше сервер ждал need_blocks/need_lamps верхнего уровня и всегда
-        # получал 0 — уровни с тупиками и лампами нельзя было закрыть.
-        n_blocks = 0
-        n_lamps = 0
-        if isinstance(body.get("need"), dict):
-            n_blocks = num("need_blocks", int(body["need"].get("blocks", 0) or 0), 0, 999)
-            n_lamps = num("need_lamps", int(body["need"].get("lamps", 0) or 0), 0, 999)
-        else:
-            n_blocks = num("need_blocks", 0, 0, 999)
-            n_lamps = num("need_lamps", 0, 0, 999)
-        maxcombo = num("maxcombo", 0, 0, 99)
-        plays = num("plays", 0, 0, 10 ** 7)
-
-        # Уровень нельзя пропустить: можно играть только на текущем или уже открытом.
-        cur = int(m.get("lvl", 1))
-        if level > cur + 1:
-            level = cur + 1
-        # Ходы ограничены конфигом уровня (уровень даёт больше ходов).
-        mv_max = m3_max_moves(cur)
-        if moves > mv_max:
-            moves = mv_max
-        # Очки не могут превышать разумный предел для одного уровня.
-        cap = m3_goal(level) * 4
-        if score > cap:
-            score = cap
-
-        m["score"] = score
-        m["moves"] = moves
-        m["garland"] = max(int(m.get("garland", 0)), garland)
-        m["lamps"] = max(int(m.get("lamps", 0)), lamps)
-        m["maxcombo"] = max(int(m.get("maxcombo", 0)), maxcombo)
-        # Жизни списывает сервер. Раньше клиент уменьшал их только у себя,
-        # а сервер о жизни не знал — из-за этого жизни обходились бесплатно.
-        prev_plays = int(m.get("plays_last", m.get("plays", 0)))
-        spent = max(0, int(plays) - prev_plays)
-        if spent > 0:
-            regen_lives(acc)
-            for _ in range(min(spent, 9)):
-                if int(acc.get("lives", 5)) > 0:
-                    acc["lives"] = int(acc["lives"]) - 1
-        m["plays_last"] = int(plays)
-        m["plays"] = max(int(m.get("plays", 0)), plays)
-
-        # Уровень засчитывается сервером: хватает очков И выполнены цели уровня.
-        goal = m3_goal(cur)
-        nd = m3_need(cur)
-        need_ok = True
-        need_left = []
-        if nd.get("type"):
-            best = max(n_types.values()) if n_types else 0
-            if best < nd["type"]:
-                need_ok = False
-                need_left.append("собери %d одинаковых фигурок (сейчас %d)" % (nd["type"], best))
-        if nd.get("blocks"):
-            if n_blocks < nd["blocks"]:
-                need_ok = False
-                need_left.append("сломай %d тупиков (сейчас %d)" % (nd["blocks"], n_blocks))
-        if nd.get("lamps"):
-            if n_lamps < nd["lamps"]:
-                need_ok = False
-                need_left.append("зажги %d ламп (сейчас %d)" % (nd["lamps"], n_lamps))
-        if score >= goal and cur == level and need_ok:
-            stars = 3 if moves >= 10 else (2 if moves >= 5 else 1)
-            acc["coins"] += 30 + stars * 20
-            m["cleared"] = int(m.get("cleared", 0)) + 1
-            m["total"] = int(m.get("total", 0)) + score
-            m["best"] = max(int(m.get("best", 0)), score)
-            tourney_add(d, acc, max(0, score) // 10)
-            contest_add_points(d, acc, "m3", 5); bp_add_points(d, acc, "m3")
-            pet_add_xp(d, acc, "m3")
-            _u, _r = try_drop_shard(acc, "m3")
-            if _u:
-                m3_drop = _u
-                m3_reason = "за пройденный уровень"
-                logging.info("SHARD user=%s units=%s m3", uid, _u)
-            _pool_u = pool_payout(acc, "m3")
-            if _pool_u:
-                m3_drop += _pool_u
-                m3_reason = "из общего котла" if not m3_reason else m3_reason + " + из общего котла"
-                logging.info("POOL payout user=%s units=%s m3", uid, _pool_u)
-            m["lvl"] = cur + 1
-            m["score"] = 0
-            m["moves"] = m3_max_moves(cur + 1)
-            unlock(acc, "level5") if m["lvl"] >= 5 else None
-            unlock(acc, "level10") if m["lvl"] >= 10 else None
-            if m["total"] >= 10000: unlock(acc, "m3_10k")
-            if m["total"] >= 50000: unlock(acc, "m3_50k")
-            if int(m.get("garland", 0)) >= 10: unlock(acc, "all_lamps")
-            save_store(d)
-            return web.json_response({"ok": True, "levelup": True, "stars": stars,
-                                      "need": nd,
-                                      "reward": 30 + stars * 20, "drop": int(m3_drop),
-                                      "drop_reason": _drop_reason_text(m3_reason),
-                                      "pet": pet_view(acc),
-                                      **wallet_view(acc), **m3_view(acc)})
-
-        if combo >= 5: unlock(acc, "combo5")
-        if combo >= 8: unlock(acc, "combo8")
-        if lamps >= M3_GARLAND_MAX: unlock(acc, "first_light")
-        if int(m.get("garland", 0)) >= 10: unlock(acc, "all_lamps")
-        if int(m.get("best", 0)) == 0 and score > 0:
-            m["best"] = score
-        save_store(d)
-        return web.json_response({"ok": True, "levelup": False, "drop": int(m3_drop),
-                              "drop_reason": _drop_reason_text(m3_reason),
-                                  "need": nd, "need_left": need_left,
-                                  **wallet_view(acc), **m3_view(acc)})
 
     if action == "profile":
         save_store(d)
@@ -3507,56 +3288,6 @@ async def api_gen_spend(request):
     return web.json_response({"ok": True, "left": acc["gen_left"]})
 
 
-async def api_affiliate(request):
-    """Параметры партнёрской программы + ссылка для владельца.
-
-    POST /api/affiliate
-      body: {init_data}
-    Программу создаёт только аккаунт-владелец мини-приложения:
-    Mini App Profile -> Edit -> Affiliate Program. Бот (bots.updateStarRefProgram)
-    её создать не может. Здесь храним параметры, которые владелец выставит
-    в профиле, и отдаём ссылку, которую он раздаёт.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    parts = validate_init_data(body.get("init_data", ""))
-    if not parts:
-        return web.json_response({"error": "bad init_data"}, status=401)
-    d = load_store()
-    prog = d.setdefault("_affiliate", {})
-    prog.setdefault("commission_permille", AFF_COMMISSION_PERMILLE)
-    prog.setdefault("duration_months", AFF_DURATION_MONTHS)
-    prog.setdefault("enabled", True)
-    save_store(d)
-    # Настоящие affiliate-ссылки Telegram. Если их ещё нет — отдаём
-    # start-ссылку бота, чтобы карточка не была пустой.
-    # Ссылки живут в store: их можно поменять командой /afflink без редеплоя.
-    stored = prog.get("links") or {}
-    links_all = {k: (stored.get(k) or AFF_LINKS.get(k) or "") for k in
-                 ("personal", "channel", "miniapp")}
-    link = (links_all.get("personal") or links_all.get("channel") or
-            links_all.get("miniapp") or
-            "https://t.me/%s?start=ref_%s" % (
-                BOT_USERNAME, os.environ.get("BOT_REF", "8684637509").strip()))
-    # Куда платить комиссию и выводить звёзды — TON-кошелёк владельца.
-    payout = TON_WALLET
-    return web.json_response({
-        "ok": True,
-        "links": {k: v for k, v in links_all.items() if v},
-        "commission_permille": prog["commission_permille"],
-        "commission_percent": round(prog["commission_permille"] / 10, 1),
-        "duration_months": prog["duration_months"],
-        "enabled": prog["enabled"],
-        "link": link,
-        "payout": payout,
-        "payout_url": ("https://fragment.com/address/" + TON_WALLET) if TON_WALLET else "",
-        "payout_hint": "Списание звёзд в TON делается вручную в Telegram: "
-                      "Мои звёзды -> Withdraw, там вводится адрес кошелька. "
-                      "Бот не может переводить Stars игрока (в Bot API нет такого метода).",
-        "where": "Mini App Profile -> Edit -> Affiliate Program",
-    })
 
 
 async def api_freeze(request):
@@ -3919,7 +3650,6 @@ async def api_ad_reward(request):
             logging.info("SHARD ad capped user=%s want=%s got=%s", uid, ad_units, got)
     else:
         got = 0
-    contest_add_points(d, acc, "ad", 5); bp_add_points(d, acc, "ad")
     save_store(d)
     return web.json_response({"ok": True, "reward": AD_CLICK_BONUS,
                               "shards": got,
@@ -4089,39 +3819,6 @@ async def api_attack(request):
 
     log = d.setdefault("_attacks", [])
 
-    if action == "revenge":
-        # Отомстить можно только тому, кто на тебя напал.
-        pend = [x for x in log
-                if x.get("target") == str(uid)
-                and x.get("attacker") == target
-                and not x.get("answered")]
-        if not pend:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "no revenge available"})
-        pair = sum(1 for x in log
-                   if (x.get("attacker") == str(uid) and x.get("target") == target)
-                   or (x.get("attacker") == target and x.get("target") == str(uid)))
-        if pair >= 6:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "duel limit reached"})
-        pend[-1]["answered"] = True
-        # Мститель платит те же монеты.
-        if acc["coins"] < ATTACK_COST:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "not enough coins",
-                                      **wallet_view(acc)})
-        if int(tacc.get("lives", 5)) <= 0:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "target is out of lives"})
-        acc["coins"] -= ATTACK_COST
-        tacc["lives"] = max(0, int(tacc.get("lives", 5)) - 1)
-        log.append({"attacker": str(uid), "target": target,
-                    "ts": int(time.time()), "revenge": True})
-        del log[:-200]
-        save_store(d)
-        return web.json_response({"ok": True, "revenge": True,
-                                  "target_lives": tacc.get("lives", 5),
-                                  **wallet_view(acc)})
 
     # Обычное нападение.
     if acc["coins"] < ATTACK_COST:
@@ -4208,7 +3905,6 @@ async def api_share_score(request):
         days = int(acc.get("day_streak", 0) or 0)
     except Exception:
         streak = days = 0
-    contest_add_points(d, acc, "share", 15); bp_add_points(d, acc, "share")
     d.setdefault("_shares", [])
     shares = d["_shares"]
     shares.append({"uid": str(uid), "streak": streak, "days": days,
@@ -4302,14 +3998,6 @@ async def api_visit(request):
         return g
     is_new, reward, streak, penalty = register_visit(acc)
     visit_drop = 0
-    if is_new:
-        contest_add_points(d, acc, "day", 20); bp_add_points(d, acc, "day")
-        pet_add_xp(d, acc, "day")
-        # Вход в игру — событие: осколки + выплата из общего пула.
-        _du, _dr = try_drop_shard(acc, "visit")
-        visit_drop += _du
-        _pu = pool_payout(acc, "visit")
-        visit_drop += _pu
     save_store(d)
     return web.json_response({"ok": True, "new_day": is_new, "reward": reward,
                               "streak": streak, "penalty": penalty,
@@ -4537,24 +4225,7 @@ def cards_view(acc):
 # ---------------- Недельный турнир ----------------
 # Очки суммируются из квиза и match-3 за текущую неделю (пн-вс по МСК).
 
-def tourney_week():
-    """Ключ недели: ISO-номер недели + год."""
-    return time.strftime("%G-W%V", time.gmtime(time.time() + DAY_TZ_OFFSET * 3600))
 
-def tourney_add(d, acc, points):
-    """Начислить очки в турнире В ТОМ ЖЕ dict d, который уже в памяти.
-
-    Важно: нельзя перечитывать store с диска — вызывающий код ещё не
-    сохранил изменения монет/уровня, и save_store изнутри затёр бы их.
-    """
-    if points <= 0:
-        return
-    t = acc.setdefault("tourney", {"score": 0, "week": ""})
-    week = tourney_week()
-    if t.get("week") != week:
-        t["week"] = week
-        t["score"] = 0
-    t["score"] = int(t.get("score", 0)) + int(points)
 
 async def api_cards(request):
     """Коллекция карточек: состояние и открытие новой за монеты."""
@@ -4631,57 +4302,6 @@ async def api_cards(request):
     save_store(d)
     return web.json_response(cards_view(acc))
 
-async def api_tourney(request):
-    """Таблица турнира: топ игроков недели и место текущего."""
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"error": "bad json"}, status=400)
-    parts = validate_init_data(body.get("init_data", ""))
-    if not parts:
-        return web.json_response({"error": "bad init_data"}, status=401)
-    uid = user_from_init(parts)
-    if not uid:
-        return web.json_response({"error": "no user"}, status=401)
-
-    d = load_store()
-    week = tourney_week()
-    rows = []
-    for k, acc in d.items():
-        # В хранилище лежат служебные списки (_promo, _attacks, _shares...),
-        # а не аккаунты. Без этой проверки acc.get() падал на списке -> 500.
-        if str(k).startswith("_") or not isinstance(acc, dict):
-            continue
-        t = acc.get("tourney") or {}
-        if not isinstance(t, dict):
-            continue
-        if t.get("week") != week:
-            continue
-        sc = int(t.get("score", 0))
-        if sc <= 0:
-            continue
-        rows.append({"uid": k, "name": acc.get("name") or acc.get("first_name") or "Игрок",
-                     "score": sc})
-    rows.sort(key=lambda r: -r["score"])
-    top = [{"place": i + 1, "name": r["name"], "score": r["score"]}
-           for i, r in enumerate(rows[:10])]
-
-    my_score = 0
-    my_place = 0
-    acc = acc_of(d, uid)
-    t = acc.get("tourney") or {}
-    if t.get("week") == week:
-        my_score = int(t.get("score", 0))
-    for i, r in enumerate(rows):
-        if r["uid"] == str(uid):
-            my_place = i + 1
-            break
-    if not my_place and my_score > 0:
-        my_place = len(rows) + 1
-
-    return web.json_response({"ok": True, "week": week, "top": top,
-                              "my_score": my_score, "my_place": my_place,
-                              "players": len(rows)})
 
 # ============================================================
 # ПРИЗОВОЙ КОНКУРС «ПОДТЕКСТ» — бесплатный вход + платный вход
@@ -4702,11 +4322,8 @@ async def api_tourney(request):
 # а бот начисляет внутриигровой пакет: монеты + жизни + без рекламы.
 
 CONTEST_ID = "podtekst_v1"
-CONTEST_END = "2026-12-15T23:59:00"      # окончание приёма билетов (МСК)
-CONTEST_START = "2026-11-21T00:00:00"
 CONTEST_TICKET_POINTS = 30               # очков активности на 1 бесплатный билет
 CONTEST_TICKET_STARS = 100              # Stars за платный вход
-CONTEST_TICKETS_PAID = 5                # билетов за 100 Stars
 CONTEST_WINNERS = 3                      # сколько победителей
 # Приз: подарок Telegram + игровой пакет.
 # ПОДАРОК вместо 100 Stars: бот умеет отправлять подарки напрямую (sendGift),
@@ -4735,7 +4352,6 @@ CONTEST_PRIZE_STARS_EQUIV = CONTEST_PLACES[0]["stars"]  # номинал 1-го 
 # VPN-приз: победитель каждой ступени получает недельный доступ к «Защищённый доступ».
 # Органическая связка двух проектов, без платной рекламы.
 CONTEST_VPN_DAYS = {"t1": 7, "t2": 14, "t3": 30}
-CONTEST_DRAWS_KEY = "_contest_draws"
 
 # Сколько очков активности даёт каждое действие (тот же вес, что в турнире)
 CONTEST_ACTION_POINTS = {"quiz": 10, "m3": 5, "day": 20, "ref": 25, "share": 15}
@@ -4750,299 +4366,23 @@ REF_ACTIVATION_SHARDS = 5     # +0.5 звезды пригласившему з�
 # предыдущую: без гейтинга в конкурс заходили все подряд после 30 очков,
 # и приз разбирали 2-3 человека, а база не росла.
 # Требования читаются из профиля игрока (уровень match-3, серии, турнир).
-CONTEST_TIERS = [
-    {"id": "t1", "name": "Конкурс подтекста", "emoji": "🎯",
-     "prize_stars": 25, "prize_coins": 300, "winners": 3,
-     "points": 30, "start": "2026-11-21T00:00:00", "end": "2026-12-01T23:59:00",
-     "req": {"m3_lvl": 2, "quiz_streak": 3}},
-    {"id": "t2", "name": "Ночной конкурс", "emoji": "🌙",
-     "prize_stars": 50, "prize_coins": 500, "winners": 1,
-     "points": 60, "start": "2026-11-28T00:00:00", "end": "2026-12-08T23:59:00",
-     "req": {"m3_lvl": 10, "day_streak": 3}, "after": "t1"},
-    {"id": "t3", "name": "Финал месяца", "emoji": "👑",
-     "prize_stars": 100, "prize_coins": 1000, "winners": 1,
-     "points": 100, "start": "2026-12-08T00:00:00", "end": "2026-12-15T23:59:00",
-     "req": {"tourney": 100}, "after": "t2"},
-]
 
-def tier_by_id(tid):
-    for t in CONTEST_TIERS:
-        if t["id"] == tid:
-            return t
-    return None
 
-def tier_req_met(acc, tier):
-    """Проверяет, выполнены ли требования ступени (уровни, серии, турнир)."""
-    req = tier.get("req") or {}
-    m3 = acc.get("m3") or {}
-    if "m3_lvl" in req and int(m3.get("lvl", 1)) < int(req["m3_lvl"]):
-        return False
-    if "quiz_streak" in req and int(acc.get("quiz_streak", 0)) < int(req["quiz_streak"]):
-        return False
-    if "day_streak" in req and int(acc.get("day_streak", 0)) < int(req["day_streak"]):
-        return False
-    if "tourney" in req:
-        t = acc.get("tourney") or {}
-        if int(t.get("score", 0)) < int(req["tourney"]):
-            return False
-    return True
 
-def tier_unlocked(acc, tier):
-    """Ступень открыта: требования выполнены И предыдущая ступень пройдена."""
-    if not tier_req_met(acc, tier):
-        return False
-    prev = tier.get("after")
-    if prev:
-        pt = tier_by_id(prev)
-        if pt:
-            st = contest_tickets(acc)
-            # предыдущая ступень должна быть не просто открыта, а пройдена (есть билет)
-            if int(st["tiers"].get(prev, {}).get("tickets", 0)) <= 0:
-                return False
-    return True
 
-def tier_unlocked_ids(acc):
-    return [t["id"] for t in CONTEST_TIERS if tier_unlocked(acc, t)]
 
-def tier_state(acc, tier):
-    """Состояние одной ступени: открыта ли, прогресс, билеты."""
-    st = contest_tickets(acc)
-    row = st["tiers"].get(tier["id"], {})
-    return {"id": tier["id"], "name": tier["name"], "emoji": tier.get("emoji", ""),
-            "prize_stars": tier.get("prize_stars", 0),
-            "prize_coins": tier.get("prize_coins", 0),
-            "winners": tier.get("winners", 1),
-            "points_needed": tier.get("points", CONTEST_TICKET_POINTS),
-            "points": int(row.get("points", 0)),
-            "tickets": int(row.get("tickets", 0)),
-            "paid_tickets": int(row.get("paid_tickets", 0)),
-            "unlocked": tier_unlocked(acc, tier),
-            "req": tier.get("req", {}),
-            "req_met": tier_req_met(acc, tier),
-            "after": tier.get("after"),
-            "vpn_days": CONTEST_VPN_DAYS.get(tier["id"], 0),
-            "start": tier.get("start"), "end": tier.get("end")}
 
 def _msk():
     """Текущее время по Москве (aware)."""
     return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
 
-def _contest_dt(s):
-    """Разбор даты конкурса. Всегда aware (МСК), иначе нельзя сравнивать."""
-    dt = datetime.datetime.fromisoformat(s)
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=3)))
-    return dt
 
-def contest_state():
-    """Текущее состояние конкурса: идёт / закончился / ещё не начался."""
-    now = _msk()
-    if now < _contest_dt(CONTEST_START):
-        return "upcoming"
-    if now > _contest_dt(CONTEST_END):
-        return "ended"
-    return "running"
 
-def contest_tickets(acc):
-    """Билеты и очки игрока ПО СТУПЕНЯМ конкурса.
 
-    Старая схема (points/paid_tickets/tickets на верхнем уровне) остаётся
-    для совместимости со старыми записями: переносим их в первую ступень.
-    """
-    c = acc.setdefault("contest", {"tiers": {}})
-    tiers = c.setdefault("tiers", {})
-    for t in CONTEST_TIERS:
-        row = tiers.setdefault(t["id"], {"points": 0, "paid_tickets": 0, "tickets": 0})
-        row.setdefault("points", 0)
-        row.setdefault("paid_tickets", 0)
-        row.setdefault("tickets", 0)
-    # миграция старых (плоских) данных в первую ступень
-    legacy = int(c.get("points", 0) or 0)
-    if legacy:
-        tiers["t1"]["points"] = int(tiers["t1"].get("points", 0)) + legacy
-        c["points"] = 0
-    legacy_t = int(c.get("tickets", 0) or 0)
-    if legacy_t:
-        tiers["t1"]["tickets"] = int(tiers["t1"].get("tickets", 0)) + legacy_t
-        c["tickets"] = 0
-    legacy_p = int(c.get("paid_tickets", 0) or 0)
-    if legacy_p:
-        tiers["t1"]["paid_tickets"] = int(tiers["t1"].get("paid_tickets", 0)) + legacy_p
-        c["paid_tickets"] = 0
-    return c
 
-def active_tier(acc):
-    """Активная ступень: самая высокая, которую игрок открыл и которая идёт."""
-    now = _msk()
-    opened = tier_unlocked_ids(acc)
-    best = None
-    for t in CONTEST_TIERS:
-        if t["id"] not in opened:
-            continue
-        if now < _contest_dt(t.get("start", CONTEST_START)):
-            continue
-        if now > _contest_dt(t.get("end", CONTEST_END)):
-            continue
-        best = t
-    return best
 
-def contest_add_points(d, acc, kind, amount=None):
-    """Начислить очки активности за действие (квиз/match-3/день/рефералка)."""
-    if contest_state() != "running":
-        return 0
-    pts = amount if amount is not None else CONTEST_ACTION_POINTS.get(kind, 0)
-    if pts <= 0:
-        return 0
-    tier = active_tier(acc)
-    if not tier:
-        return 0
-    c = contest_tickets(acc)
-    row = c["tiers"].setdefault(tier["id"], {"points": 0, "paid_tickets": 0, "tickets": 0})
-    row["points"] = int(row.get("points", 0)) + int(pts)
-    # Каждые N очков автоматически превращаются в бесплатный билет
-    need = int(tier.get("points", CONTEST_TICKET_POINTS))
-    gained = row["points"] // need
-    if gained:
-        row["points"] -= gained * need
-        row["tickets"] = int(row.get("tickets", 0)) + gained
-    return pts
 
-async def api_contest(request):
-    """Состояние конкурса: очки, билеты, место в рейтинге, лидеры."""
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"error": "bad json"}, status=400)
-    parts = validate_init_data(body.get("init_data", ""))
-    if not parts:
-        return web.json_response({"error": "bad init_data"}, status=401)
-    uid = user_from_init(parts)
-    if not uid:
-        return web.json_response({"error": "no user"}, status=401)
 
-    d = load_store(); acc = acc_of(d, uid)
-    c = contest_tickets(acc)
-    save_store(d)
-
-    tier = active_tier(acc)
-    opened = tier_unlocked_ids(acc)
-
-    # Рейтинг участников по билетам АКТИВНОЙ ступени
-    rows = []
-    for k, a in d.items():
-        if not k.isdigit() or not isinstance(a, dict):
-            continue
-        cc = a.get("contest") or {}
-        tt = (cc.get("tiers") or {})
-        tid = tier["id"] if tier else "t1"
-        t = int((tt.get(tid) or {}).get("tickets", 0))
-        if t <= 0:
-            continue
-        rows.append({"uid": k, "name": a.get("name") or a.get("first_name") or "Игрок",
-                     "tickets": t})
-    rows.sort(key=lambda r: (-r["tickets"], r["name"]))
-    top = [{"place": i + 1, "name": r["name"], "tickets": r["tickets"]}
-           for i, r in enumerate(rows[:10])]
-    my_place = 0
-    for i, r in enumerate(rows):
-        if r["uid"] == str(uid):
-            my_place = i + 1
-            break
-
-    tiers_view = [tier_state(acc, t) for t in CONTEST_TIERS]
-    active = tier_state(acc, tier) if tier else None
-
-    return web.json_response({
-        "ok": True,
-        "state": contest_state(),
-        "tiers": tiers_view,
-        "active_tier": active,
-        "unlocked": opened,
-        "points": active["points"] if active else 0,
-        "points_needed": active["points_needed"] if active else CONTEST_TICKET_POINTS,
-        "tickets": active["tickets"] if active else 0,
-        "paid_tickets": active["paid_tickets"] if active else 0,
-        "paid_stars": CONTEST_TICKET_STARS,
-        "paid_tickets_amount": CONTEST_TICKETS_PAID,
-        "winners": (tier.get("winners") if tier else CONTEST_WINNERS),
-        "prize_coins": (tier.get("prize_coins") if tier else CONTEST_PRIZE["coins"]),
-        "prize_lives": CONTEST_PRIZE["lives"],
-        "prize_stars": (tier.get("prize_stars") if tier else CONTEST_PRIZE_STARS_EQUIV),
-        "prize_gift": CONTEST_PRIZE_GIFT_EMOJI,
-        "places": CONTEST_PLACES,
-        "ends_at": (tier.get("end") if tier else CONTEST_END),
-        "top": top,
-        "my_place": my_place,
-        "players": len(rows),
-        **wallet_view(acc),
-    })
-
-async def api_contest_buy(request):
-    """Оплатить вход в розыгрыш: 100 Stars -> 5 билетов.
-
-    Платёж идёт обычным инвойсом Telegram (payload contest_entry).
-    Проверка платежа — в обработчике successful_payment.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"error": "bad json"}, status=400)
-    parts = validate_init_data(body.get("init_data", ""))
-    if not parts:
-        return web.json_response({"error": "bad init_data"}, status=401)
-    uid = user_from_init(parts)
-    if not uid:
-        return web.json_response({"error": "no user"}, status=401)
-    if contest_state() != "running":
-        return web.json_response({"ok": False, "error": "contest closed"})
-    d = load_store(); acc = acc_of(d, uid)
-    tier = active_tier(acc)
-    if not tier:
-        return web.json_response({"ok": False, "error": "tier locked",
-                                  "msg": "Сначала пройди предыдущие туры — конкурс откроется"})
-    contest_tickets(acc); save_store(d)
-    return web.json_response({"ok": True, "stars": CONTEST_TICKET_STARS,
-                              "tickets": CONTEST_TICKETS_PAID,
-                              "tier": tier["id"],
-                              "method": "stars"})
-
-@dp.message(Command("contest"))
-async def contest_cmd(message: types.Message):
-    """Команда /contest: правила и статус розыгрыша."""
-    d = load_store(); acc = acc_of(d, message.from_user.id)
-    c = contest_tickets(acc)
-    tier = active_tier(acc)
-    lines = ["\U0001F3C6 <b>Призовые конкурсы ПОДТЕКСТ</b>\n\n"]
-    for t in CONTEST_TIERS:
-        st = tier_state(acc, t)
-        mark = "\u2705" if st["unlocked"] else "\U0001F512"
-        if tier and t["id"] == tier["id"]:
-            mark = "\u2b50"
-        need = ""
-        r = t.get("req") or {}
-        if "m3_lvl" in r: need += f"\n   · match-3 уровень {r['m3_lvl']}"
-        if "quiz_streak" in r: need += f"\n   · {r['quiz_streak']} верных ответов подряд"
-        if "day_streak" in r: need += f"\n   · {r['day_streak']} дня подряд"
-        if "tourney" in r: need += f"\n   · {r['tourney']} очков в турнире недели"
-        if t.get("after"):
-            need += "\n   · пройден предыдущий конкурс"
-        vpn_days = CONTEST_VPN_DAYS.get(t["id"], 0)
-        vpn_txt = f" + {vpn_days} дней VPN" if vpn_days else ""
-        lines.append(f"{mark} <b>{t['emoji']} {t['name']}</b> — приз {t['prize_stars']} Stars"
-                     f" + {t['prize_coins']} монет{vpn_txt}, {t['winners']} победител."
-                     f"\n   Билет: каждые {t['points']} очков активности."
-                     f"\n   Дедлайн: {t['end'][:10]}" + (need if not st["unlocked"] else ""))
-        lines.append("")
-    lines.append("<b>Вход:</b> бесплатно — очками активности; платно — 100 Stars = 5 билетов.")
-    lines.append(f"Дедлайн финала: {CONTEST_END[:10]}")
-    if tier:
-        st = tier_state(acc, tier)
-        lines.append(f"\nТвоя ступень: <b>{tier['name']}</b> · "
-                     f"очки {st['points']}/{st['points_needed']} · билетов {st['tickets']}")
-    else:
-        lines.append("\nСейчас доступна <b>первая ступень</b> — пройди её, чтобы открыть следующую.")
-    lines.append("\nИграй тут:")
-    await message.answer("\n".join(lines), reply_markup=kb())
 
 @dp.message(Command("afflink"))
 async def afflink_cmd(message: types.Message):
@@ -5116,97 +4456,7 @@ async def givegens_cmd(message: types.Message):
     await message.answer(f"\u2705 Начислено {amount} генераций. Осталось: {acc['gen_left']}.")
 
 
-async def _contest_ticket_rows(d, tier):
-    """Участники активной ступени с числом билетов (>=1)."""
-    rows = []
-    tid = tier["id"]
-    for k, a in d.items():
-        if not k.isdigit() or not isinstance(a, dict):
-            continue
-        tt = ((a.get("contest") or {}).get("tiers") or {})
-        t = int((tt.get(tid) or {}).get("tickets", 0))
-        if t <= 0:
-            continue
-        rows.append({"uid": int(k), "name": a.get("name") or "Игрок", "tickets": t})
-    rows.sort(key=lambda r: (-r["tickets"], r["uid"]))
-    return rows
 
-@dp.message(Command("contestdraw"))
-async def contest_draw(message: types.Message):
-    """Админ: розыгрыш ступени конкурса с VPN-призом.
-
-    /contestdraw t1 — разыграть ступень t1 (победители выбираются по билетам).
-    /contestdraw t1 --force — повторить, даже если розыгрыш уже был.
-    """
-    if message.from_user.id != ADMIN_ID:
-        await message.answer("Нет доступа."); return
-    parts = (message.text or "").split()
-    if len(parts) < 2:
-        await message.answer("Формат: /contestdraw <tier> [--force]"); return
-    tier = tier_by_id(parts[1].strip().lower())
-    if not tier:
-        await message.answer("Ступень не найдена. Доступны: " + ", ".join(t["id"] for t in CONTEST_TIERS)); return
-    force = "--force" in parts
-    d = load_store()
-    draws = d.setdefault(CONTEST_DRAWS_KEY, {})
-    done = draws.get(tier["id"])
-    if done and not force:
-        await message.answer("Розыгрыш этой ступени уже проводился. Повтор — только с --force."); return
-    rows = _contest_ticket_rows(d, tier)
-    if not rows:
-        await message.answer("Участников с билетами нет."); return
-    places = CONTEST_PLACES[:int(tier.get("winners", CONTEST_WINNERS))]
-    winners = []
-    pool = rows[:]
-    import random as _rnd
-    for pl in places:
-        # Случайный выбор среди лидирующих, но с весом по числу билетов.
-        weights = [max(1, r["tickets"]) for r in pool]
-        pick = _rnd.choices(range(len(pool), ), weights=weights, k=1)[0]
-        w = pool.pop(pick)
-        winners.append((pl, w))
-    vdays = CONTEST_VPN_DAYS.get(tier["id"], 0)
-    report = []
-    for pl, w in winners:
-        uid = w["uid"]; acc = acc_of(d, uid)
-        acc["coins"] = int(acc.get("coins", 0)) + int(pl.get("coins", 0))
-        acc["lives"] = min(9, int(acc.get("lives", 5)) + int(pl.get("lives", 0)))
-        acc["noads"] = True
-        shards_add(acc, int(pl.get("shards", 0)), "contest:" + tier["id"], enforce_cap=False)
-        vpn_res = await _grant_vpn(uid, vdays, f"contest_{tier['id']}") if vdays else {"ok": False, "error": "no vpn prize"}
-        sub_url = ""
-        if vpn_res.get("ok"):
-            sub_url = vpn_res.get("sub_url") or ""
-        txt = (f"\U0001F3C6 <b>{pl.get('place')}-е место — {tier['name']}</b>\n\n"
-               f"Приз: +{pl.get('coins',0)} 🪙, +{pl.get('shards',0)/10:.0f} ⭐, "
-               f"+{pl.get('lives',0)} 💗 жизни, без рекламы.")
-        if vdays:
-            txt += f"\n\n🛡 <b>Защищённый доступ: {vdays} дней</b>\n"
-            txt += ("Установи отдельный VPN-клиент, импортируй подписку и включи VPN — "
-                    "после этого откроются Telegram, YouTube, WhatsApp.\n")
-            if sub_url:
-                txt += f"\n<code>{sub_url}</code>"
-        try:
-            await bot.send_message(uid, txt, parse_mode="HTML", disable_web_page_preview=True)
-            sent = "сообщение отправлено"
-        except Exception as e:
-            sent = f"сообщение не отправлено: {e}"
-        report.append(f"{pl.get('place')}. {w['name']} (id {uid}, билетов {w['tickets']}): "
-                      f"приз вручён, VPN {vdays} дн. — {vpn_res.get('ok')}, {sent}")
-    draws[tier["id"]] = {"ts": int(time.time()), "winners": [w["uid"] for _, w in winners]}
-    save_store(d)
-    # Публикуем итог в канал игры
-    try:
-        top = ", ".join(f"{w['name']}" for _, w in winners)
-        await bot.send_message(CHAT_ID,
-            f"\U0001F3C6 <b>{tier['name']}</b> — розыгрыш завершён!\n\n"
-            f"Победители: {top}.\n"
-            f"Приз: звёзды, монеты и {vdays} дней VPN «Защищённый доступ».\n\n"
-            f"Играть: {WEBAPP_URL}", parse_mode="HTML", disable_web_page_preview=True)
-        ch = "итог опубликован в канале"
-    except Exception as e:
-        ch = f"итог в канале не опубликован: {e}"
-    await message.answer("Розыгрыш " + tier["id"] + " проведён.\n\n" + "\n".join(report) + "\n\n" + ch)
 
 @dp.message(Command("giveprize"))
 async def giveprize(message: types.Message):
@@ -5793,69 +5043,18 @@ async def api_pet(request):
 # Оба соперника НЕ должны быть онлайн одновременно. Сервер хранит последний
 # результат игрока («тень»): атакующий играет раунд на сервере, сервер
 # сравнивает с сохранённым результатом жертвы.
-DUEL_TICKETS = 1          # сколько билетов ставится в бой
 DUEL_WIN_TICKETS = 2      # сколько билетов забирает победитель
 DUEL_COOLDOWN = 600       # 10 минут между боями с одной жертвой
 DUEL_DAILY_LIMIT = 5      # не больше 5 боёв в сутки
 DUEL_QUESTIONS = 5        # вопросов в бою
 
 
-def duel_shadow(d, uid):
-    """«Тень» игрока: его последний результат в квизе + сила питомца."""
-    a = d.get(str(uid))
-    if not isinstance(a, dict):
-        return None
-    # ВНИМАНИЕ: раньше здесь читалось несуществующее поле "quiz_best", поэтому
-    # best всегда было 0, и duel_targets отсеивал ВСЕХ соперников как пустых —
-    # дуэли были недоступны вообще. Настоящее поле называется "best".
-    best = int(a.get("quiz_best", 0) or a.get("best", 0) or 0)
-    streak = int(a.get("quiz_streak", 0) or 0)
-    p = a.get("pet") or {}
-    power = 0
-    if p.get("species"):
-        power = pet_power(p, a)
-    return {"uid": str(uid),
-            "name": a.get("name") or "Игрок",
-            "best": best,
-            "streak": streak,
-            "power": power,
-            "shadow": True}
 
 
-def duel_acc(acc):
-    """Состояние дуэлей игрока: счётчики и последние бои."""
-    x = acc.setdefault("duel", {"day": "", "count": 0, "log": []})
-    today = today_key()
-    if x.get("day") != today:
-        x["day"] = today
-        x["count"] = 0
-    x.setdefault("count", 0)
-    x.setdefault("log", [])
-    if len(x["log"]) > 30:
-        del x["log"][:-30]
-    return x
 
 
-def _duel_questions():
-    """Набор вопросов для боя (серверная проверка ответов)."""
-    idx = random.sample(range(len(QUIZ_BANK)), min(DUEL_QUESTIONS, len(QUIZ_BANK)))
-    return [{"id": i, "q": QUIZ_BANK[i]["q"], "o": QUIZ_BANK[i]["o"]} for i in idx]
 
 
-def duel_targets(d, uid):
-    """Список соперников: другие игроки с «тенью» (не сам и не пустые)."""
-    rows = []
-    for k, a in d.items():
-        if not k.isdigit() or k == str(uid) or not isinstance(a, dict):
-            continue
-        sh = duel_shadow(d, k)
-        if not sh:
-            continue
-        if not sh["best"] and not sh["power"]:
-            continue
-        rows.append(sh)
-    rows.sort(key=lambda r: (-(r["best"] + r["power"] * 5), r["name"]))
-    return rows[:20]
 
 
 
@@ -5890,41 +5089,6 @@ def _pvp_store(d):
     return d.setdefault("_pvp", {})
 
 
-async def accept_duel_invite(message, code):
-    """Гость принимает вызов по коду из ссылки. Возвращает (ok, текст)."""
-    d = load_store()
-    inv = _invites(d).get(code)
-    if not inv:
-        return False, ("\U0001F614 Это приглашение больше не действует. "
-                       "Попроси друга вызвать тебя ещё раз.")
-    if int(time.time()) - int(inv.get("ts", 0)) > INVITE_TTL:
-        return False, "\U0001F614 Приглашение протухло (оно живёт сутки)."
-    uid = message.from_user.id
-    if str(inv.get("host")) == str(uid):
-        return False, "\U0001F610 Это твой собственный вызов. Вызови друга."
-    acc = acc_of(d, uid)
-    p = pet_acc(acc)
-    if not p.get("species"):
-        return False, ("\U0001F422 Сначала вылупи питомца — иначе в бою у тебя "
-                       "не будет силы.")
-    pvp = _pvp_store(d)
-    if code not in pvp:
-        pvp[code] = {"code": code,
-                     "host": {"uid": str(inv.get("host")),
-                              "name": inv.get("host_name", "Игрок"),
-                              "score": 0, "done": False, "answers": []},
-                     "guest": {"uid": str(uid),
-                               "name": acc.get("name") or (message.from_user.first_name or "Игрок"),
-                               "score": 0, "done": False, "answers": []},
-                     "qs": _duel_questions(), "ts": int(time.time()),
-                     "status": "playing"}
-    _invites(d).pop(code, None)
-    save_store(d)
-    host_name = inv.get("host_name", "Игрок")
-    return True, ("\U0001F94D <b>Вызов принят!</b>\n\n"
-                  f"Ты играешь против {host_name}. 5 вопросов, "
-                  "кто больше угадает — тот победил.\n\n"
-                  f"\U0001F3AE <a href=\"{WEBAPP_URL}?startapp=duel_{code}\">Начать дуэль</a>")
 
 
 def _pvp_summary(pvp):
@@ -5948,335 +5112,12 @@ async def _send_invite_to_friend(friend_username, code, host_name):
         return False
 
 
-async def api_duel(request):
-    """Дуэль: подготовка боя, ответы и разбор. Всё считает сервер."""
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"error": "bad json"}, status=400)
-    parts = validate_init_data(body.get("init_data", ""))
-    if not parts:
-        return web.json_response({"error": "bad init_data"}, status=401)
-    uid = user_from_init(parts)
-    if not uid:
-        return web.json_response({"error": "no user"}, status=401)
-    action = str(body.get("action", "state"))
-
-    d = load_store(); acc = acc_of(d, uid)
-    x = duel_acc(acc)
-    p = pet_acc(acc); pet_decay(p)
-
-    if action == "invite":
-        friend = str(body.get("friend", "")).strip().lstrip("@")
-        if not friend or len(friend) > 32:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "bad friend"})
-        if not p.get("species"):
-            save_store(d)
-            return web.json_response({"ok": False, "error": "not hatched",
-                                      "msg": "Сначала вылупи питомца"})
-        if _duel_ticket_count(acc) < DUEL_TICKETS:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "not enough tickets",
-                                      "tickets": _duel_ticket_count(acc)})
-        d2 = load_store()
-        code = _invite_code()
-        host = acc.get("name") or "Игрок"
-        _invites(d2)[code] = {"host": str(uid), "host_name": host,
-                              "friend": friend, "ts": int(time.time())}
-        save_store(d2)
-        sent = await _send_invite_to_friend(friend, code, host)
-        if not sent:
-            # приглашение не ушло — не жжём билет, чистим запись
-            d2 = load_store()
-            _invites(d2).pop(code, None)
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "cannot send invite",
-                                      "msg": "Не удалось написать. Проверь, что юзернейм верный и он не заблокировал бота."})
-        _duel_spend_ticket(acc)
-        save_store(d)
-        return web.json_response({"ok": True, "code": code, "friend": friend,
-                                  "tickets": _duel_ticket_count(acc)})
-
-    if action == "accept":
-        code = str(body.get("code", "")).strip()
-        d2 = load_store()
-        inv = _invites(d2).get(code)
-        if not inv:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "invite not found"})
-        if int(time.time()) - int(inv.get("ts", 0)) > INVITE_TTL:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "invite expired"})
-        if str(inv.get("host")) == str(uid):
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "self invite"})
-        if not p.get("species"):
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "not hatched",
-                                      "msg": "Сначала вылупи питомца"})
-        # бой начинаем один раз: гость вступает — создаём общий набор вопросов
-        pvp = _pvp_store(d2)
-        if code not in pvp:
-            pvp[code] = {"code": code,
-                         "host": {"uid": str(inv.get("host")),
-                                  "name": inv.get("host_name", "Игрок"),
-                                  "score": 0, "done": False, "answers": []},
-                         "guest": {"uid": str(uid),
-                                   "name": acc.get("name") or "Игрок",
-                                   "score": 0, "done": False, "answers": []},
-                         "qs": _duel_questions(), "ts": int(time.time()),
-                         "status": "playing"}
-        _invites(d2).pop(code, None)
-        save_store(d2)
-        return web.json_response({"ok": True, "pvp": _pvp_public(pvp[code])})
-
-    if action == "pvp_state":
-        code = str(body.get("code", "")).strip()
-        d2 = load_store()
-        pvp = _pvp_store(d2).get(code)
-        if not pvp:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "no pvp"})
-        return web.json_response({"ok": True, "pvp": _pvp_public(pvp)})
-
-    if action == "pvp_answer":
-        code = str(body.get("code", "")).strip()
-        try:
-            qid = int(body.get("id", -1))
-            chosen = int(body.get("choice", -1))
-        except Exception:
-            return web.json_response({"ok": False, "error": "bad params"}, status=400)
-        d2 = load_store()
-        pvp = _pvp_store(d2).get(code)
-        if not pvp:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "no pvp"})
-        side = "host" if str(pvp["host"]["uid"]) == str(uid) else (
-            "guest" if str(pvp["guest"]["uid"]) == str(uid) else None)
-        if side is None:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "not participant"})
-        if pvp.get("status") != "playing":
-            save_store(d2)
-            return web.json_response({"ok": True, "pvp": _pvp_public(pvp)})
-        if qid < 0 or qid >= len(QUIZ_BANK):
-            return web.json_response({"ok": False, "error": "bad question"}, status=400)
-        # Вопрос должен быть из набора именно этого боя — иначе можно было бы
-        # набивать очки чужими вопросами.
-        if qid not in {int(q.get("id")) for q in (pvp.get("qs") or [])}:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "question not in this match"})
-        q = QUIZ_BANK[qid]
-        if chosen < 0 or chosen >= len(q["o"]):
-            return web.json_response({"ok": False, "error": "bad choice"}, status=400)
-        done_ids = {int(a.get("id")) for a in pvp[side].get("answers", [])}
-        if qid in done_ids:
-            save_store(d2)
-            return web.json_response({"ok": False, "error": "already answered"})
-        ok = (chosen == int(q["c"]))
-        pvp[side]["answers"].append({"id": qid, "choice": chosen, "ok": ok})
-        if ok:
-            pvp[side]["score"] = int(pvp[side].get("score", 0)) + 1
-        if len(pvp[side]["answers"]) >= len(pvp.get("qs") or []):
-            pvp[side]["done"] = True
-        if _pvp_summary(pvp):
-            pvp["status"] = "finished"
-            pvp["winner"] = ("host" if int(pvp["host"]["score"]) >= int(pvp["guest"]["score"])
-                             else "guest")
-        save_store(d2)
-        # correct/score нужны клиенту, чтобы подсветить ответ и показать очки.
-        return web.json_response({"ok": True, "correct": ok,
-                                  "score": int(pvp[side].get("score", 0)),
-                                  "pvp": _pvp_public(pvp)})
-
-    if action == "state":
-        save_store(d)
-        return web.json_response({"ok": True, "targets": duel_targets(d, uid),
-                                  "tickets": _duel_ticket_count(acc),
-                                  "cost": DUEL_TICKETS,
-                                  "cooldown": DUEL_COOLDOWN,
-                                  "daily_limit": DUEL_DAILY_LIMIT,
-                                  "used": int(x.get("count", 0)),
-                                  "pet": pet_view(acc),
-                                  "log": x.get("log", [])[-10:]})
-
-    if action == "start":
-        target = str(body.get("target", "")).strip()
-        if not target or target == str(uid):
-            save_store(d)
-            return web.json_response({"ok": False, "error": "bad target"})
-        sh = duel_shadow(d, target)
-        if not sh:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "player not found"})
-        if not p.get("species"):
-            save_store(d)
-            return web.json_response({"ok": False, "error": "not hatched",
-                                      "msg": "Сначала вылупи питомца"})
-        if int(x.get("count", 0)) >= DUEL_DAILY_LIMIT:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "daily limit"})
-        # кулдаун между боями с одной жертвой
-        for e in x.get("log", []):
-            if e.get("target") == target and e.get("day") == today_key():
-                left = DUEL_COOLDOWN - (int(time.time()) - int(e.get("ts", 0)))
-                if left > 0:
-                    save_store(d)
-                    return web.json_response({"ok": False, "error": "cooldown",
-                                              "wait": left})
-        if _duel_ticket_count(acc) < DUEL_TICKETS:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "not enough tickets",
-                                      "tickets": _duel_ticket_count(acc)})
-        _duel_spend_ticket(acc)
-        x["count"] = int(x.get("count", 0)) + 1
-        battle = {"target": target, "target_name": sh["name"],
-                  "shadow_best": sh["best"], "shadow_power": sh["power"],
-                  "qs": _duel_questions(), "answers": [], "score": 0,
-                  "power": pet_power(p, acc), "ts": int(time.time()),
-                  "day": today_key()}
-        x.setdefault("battle", {})[target] = battle
-        save_store(d)
-        return web.json_response({"ok": True, "battle": battle,
-                                  "tickets": _duel_ticket_count(acc),
-                                  "pet": pet_view(acc)})
-
-    if action == "answer":
-        target = str(body.get("target", "")).strip()
-        battle = (x.get("battle") or {}).get(target)
-        if not battle:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "no battle"})
-        try:
-            qid = int(body.get("id", -1))
-            chosen = int(body.get("choice", -1))
-        except Exception:
-            return web.json_response({"ok": False, "error": "bad params"}, status=400)
-        done = {int(a.get("id")) for a in battle.get("answers", [])}
-        if qid in done:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "already answered"})
-        if qid < 0 or qid >= len(QUIZ_BANK):
-            return web.json_response({"ok": False, "error": "bad question"}, status=400)
-        q = QUIZ_BANK[qid]
-        if chosen < 0 or chosen >= len(q["o"]):
-            return web.json_response({"ok": False, "error": "bad choice"}, status=400)
-        good = (chosen == q["c"])
-        battle.setdefault("answers", []).append({"id": qid, "good": good})
-        if good:
-            battle["score"] = int(battle.get("score", 0)) + 10
-        save_store(d)
-        return web.json_response({"ok": True, "correct": good,
-                                  "answer": q["o"][q["c"]], "hint": q["h"],
-                                  "score": battle["score"],
-                                  "left": len(battle.get("answers", []))})
-
-    if action == "finish":
-        target = str(body.get("target", "")).strip()
-        battle = (x.get("battle") or {}).get(target)
-        if not battle:
-            save_store(d)
-            return web.json_response({"ok": False, "error": "no battle"})
-        score = int(battle.get("score", 0))
-        shadow_best = int(battle.get("shadow_best", 0))
-        my_power = int(battle.get("power", 0))
-        sh_power = int(battle.get("shadow_power", 0))
-        duel_drop = 0
-        # Победа: набрали не меньше «тени» И сила питомца не ниже.
-        win = score >= shadow_best and my_power >= sh_power
-        gained = 0
-        lost = 0
-        if win:
-            gained = DUEL_WIN_TICKETS
-            _duel_add_ticket(acc, DUEL_WIN_TICKETS)
-            acc["coins"] += 40
-            pet_add_xp(d, acc, "duel")
-            # Победа в дуэли — игровое событие: капают осколки и выплата из пула.
-            _du, _dr = try_drop_shard(acc, "duel")
-            duel_drop += _du
-            _pu = pool_payout(acc, "duel")
-            duel_drop += _pu
-        else:
-            # Билет уже списан на старте боя (_duel_spend_ticket в action="start"),
-            # повторно списывать нельзя — иначе поражение стоит два билета.
-            lost = DUEL_TICKETS
-            # Щит питомца полностью компенсирует проигранный билет
-            if int(p.get("shields", 0)) > 0:
-                p["shields"] = int(p["shields"]) - 1
-                gained = DUEL_TICKETS
-                _duel_add_ticket(acc, DUEL_TICKETS)
-        entry = {"target": target, "target_name": battle.get("target_name"),
-                 "win": win, "score": score, "shadow_best": shadow_best,
-                 "power": my_power, "shadow_power": sh_power,
-                 "gained": gained, "lost": lost,
-                 "ts": int(time.time()), "day": today_key()}
-        x.setdefault("log", []).append(entry)
-        if len(x["log"]) > 30:
-            del x["log"][:-30]
-        (x.get("battle") or {}).pop(target, None)
-        save_store(d)
-        return web.json_response({"ok": True, "result": entry,
-                                  "tickets": _duel_ticket_count(acc),
-                                  "pet": pet_view(acc),
-                                  "drop": int(duel_drop),
-                                  **wallet_view(acc)})
-
-    save_store(d)
-    return web.json_response({"ok": False, "error": "unknown action"})
 
 
-def _duel_ticket_count(acc):
-    """Сколько боевых билетов у игрока (общие билеты конкурса)."""
-    c = contest_tickets(acc)
-    tiers = c.get("tiers") or {}
-    total = 0
-    for row in tiers.values():
-        total += int(row.get("tickets", 0) or 0) + int(row.get("paid_tickets", 0) or 0)
-    return total
 
 
-def _duel_spend_ticket(acc):
-    """Списать боевой билет: сначала бесплатные, потом платные."""
-    c = contest_tickets(acc)
-    tiers = c.get("tiers") or {}
-    for row in tiers.values():
-        n = int(row.get("tickets", 0) or 0)
-        if n > 0:
-            row["tickets"] = n - 1
-            return True
-    for row in tiers.values():
-        n = int(row.get("paid_tickets", 0) or 0)
-        if n > 0:
-            row["paid_tickets"] = n - 1
-            return True
-    return False
 
 
-def _duel_add_ticket(acc, n=1):
-    """Начислить боевой билет.
-
-    Раньше билеты капали только в АКТИВНУЮ ступень конкурса. Если ступень
-    ещё не открыта (t1 требует match-3 ур.2 + серию из 3 квизов), выигранные
-    в дуэли билеты просто исчезали. Теперь начисляем в активную ступень, а
-    если её нет — в ступень с наименьшим числом билетов, иначе — в t1.
-    """
-    c = contest_tickets(acc)
-    tiers = c.get("tiers") or {}
-    tier = active_tier(acc)
-    if not tier:
-        if not tiers:
-            tiers["t1"] = {"points": 0, "paid_tickets": 0, "tickets": 0}
-            tier = {"id": "t1"}
-        else:
-            tid = min(tiers.items(),
-                      key=lambda kv: int(kv[1].get("tickets", 0) or 0)
-                      + int(kv[1].get("paid_tickets", 0) or 0))[0]
-            tier = {"id": tid}
-    row = tiers.setdefault(
-        tier["id"], {"points": 0, "paid_tickets": 0, "tickets": 0})
-    row["tickets"] = int(row.get("tickets", 0) or 0) + int(n)
-    return True
 
 
 def build_app(include_webhook=False):
@@ -6346,7 +5187,6 @@ def build_app(include_webhook=False):
     app.router.add_post("/api/ask_shards", api_ask_shards)
     app.router.add_post("/api/gen_pack", api_gen_pack)
     app.router.add_post("/api/gen_spend", api_gen_spend)
-    app.router.add_post("/api/affiliate", api_affiliate)
     app.router.add_post("/api/gate", api_gate)
     app.router.add_post("/api/promo/stats", api_promo_stats)
     app.router.add_post("/api/promo/return", api_promo_return)
@@ -6362,13 +5202,9 @@ def build_app(include_webhook=False):
     app.router.add_post("/api/freeze", api_freeze)
 
     app.router.add_post("/api/cards", api_cards)
-    app.router.add_post("/api/tourney", api_tourney)
-    app.router.add_post("/api/contest", api_contest)
-    app.router.add_post("/api/contest/buy", api_contest_buy)
     app.router.add_post("/api/bp", api_bp)
     app.router.add_post("/api/bp/claim", api_bp_claim)
     app.router.add_post("/api/pet", api_pet)
-    app.router.add_post("/api/duel", api_duel)
 
     @web.middleware
     async def cors_mw(request, handler):
@@ -6389,7 +5225,6 @@ COMMANDS = [
     types.BotCommand(command="buy", description="Купить монеты за Stars"),
     types.BotCommand(command="stars", description="Цены на монеты и бонусы"),
     types.BotCommand(command="referral", description="Ссылка для друзей"),
-    types.BotCommand(command="contest", description="Призовой конкурс"),
     types.BotCommand(command="help", description="Список команд"),
     types.BotCommand(command="paysupport", description="Помощь с оплатой"),
     types.BotCommand(command="starbalance", description="Баланс звёзд: бота и аккаунта"),
