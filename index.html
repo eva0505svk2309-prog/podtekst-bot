@@ -260,7 +260,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 </div>
 
 <header>
-  <div class="logo">ПОД<span>ТЕКСТ</span></div>
+  <div class="logo">НАСЛЕДИЕ <span>ДРАКОНОВ</span></div>
   <div class="pill">🪙 <span id="coins">0</span></div>
   <div class="pill" id="shardPill" style="display:none">✨ <span id="shards">0</span></div>
   <div class="pill">🔥 <span id="streak">0</span></div>
@@ -657,26 +657,36 @@ function AD_SRC_Q(){
     }catch(e){}
     // Кнопка открытия бота: startapp -> Telegram передаст его в init_data.
     var BOTLINK="https://t.me/"+BOT+"?startapp="+encodeURIComponent(src);
+    /* Полноэкранный мост убран: он закрывал игру целиком, из-за чего вне
+       Telegram ничего не было видно. Теперь — компактная плашка в углу:
+       игра идёт в браузере, прогресс пишется в localStorage, а в Telegram
+       доступен бонус за подписку. */
     var box=document.createElement("div");
     box.id="ptBridge";
-    box.style.cssText="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;"+
-      "justify-content:center;background:linear-gradient(180deg,#0b1220 0%,#132038 100%);padding:20px;"+
-      "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
-    box.innerHTML='<div style="max-width:420px;text-align:center;color:#eaf2ff">'+
-      '<div style="font-size:46px;margin-bottom:10px">🎮</div>'+
-      '<div style="font-size:22px;font-weight:800;margin-bottom:8px">НАСЛЕДИЕ ДРАКОНОВ</div>'+
-      '<div style="font-size:14px;line-height:1.5;color:#9fb6d4;margin-bottom:18px">'+
-      'Чтобы прогресс сохранялся и монеты капали — играй в Telegram. '+
-      'Один тап, и игра откроется прямо здесь.</div>'+
+    box.style.cssText="position:fixed;right:12px;bottom:12px;z-index:99998;max-width:290px;"+
+      "padding:12px 14px;border-radius:14px;background:rgba(16,22,40,.94);color:#eaf2ff;"+
+      "font-size:13px;line-height:1.45;border:1px solid #2b3f66;"+
+      "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.5)";
+    box.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:6px">🎮 Играем прямо здесь</div>'+
+      '<div style="color:#9fb6d4;margin-bottom:9px">В браузере прогресс сохраняется в памяти телефона. '+
+      'В Telegram — бонус за подписку на канал и общий прогресс.</div>'+
       '<a id="ptBridgeGo" href="'+BOTLINK+'" '+
-      'style="display:inline-block;padding:15px 30px;border-radius:14px;background:#2b8cf0;'+
-      'color:#fff;font-weight:800;font-size:17px;text-decoration:none">Открыть в Telegram</a>'+
-      '<div style="margin-top:14px;font-size:12px;color:#6f86a6">Без Telegram прогресс не сохранится</div>'+
-      '</div>';
-    document.addEventListener("DOMContentLoaded",function(){
-      document.body.appendChild(box);
+      'style="display:inline-block;padding:9px 16px;border-radius:11px;background:#2b8cf0;'+
+      'color:#fff;font-weight:800;font-size:14px;text-decoration:none">Играть в Telegram</a>'+
+      '<button id="ptBridgeClose" style="margin-left:8px;padding:9px 12px;border-radius:11px;'+
+      'border:1px solid #3a4c72;background:transparent;color:#9fb6d4;font-size:14px">✕</button>';
+    function mountBridge(){
+      if(document.body&&!document.getElementById("ptBridge")) document.body.appendChild(box);
+    }
+    document.addEventListener("DOMContentLoaded",mountBridge);
+    if(document.body) mountBridge();
+    document.addEventListener("click",function(e){
+      if(e.target&&e.target.id==="ptBridgeClose"){
+        var el=document.getElementById("ptBridge");if(el)el.remove();
+        try{localStorage.setItem("pt_bridge_closed","1");}catch(x){}
+      }
     });
-    if(document.body) document.body.appendChild(box);
+    try{ if(localStorage.getItem("pt_bridge_closed")==="1"){ mountBridge(); box.remove(); } }catch(x){}
   }catch(e){}
 })();
 
