@@ -260,7 +260,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 </div>
 
 <header>
-  <div class="logo">НАСЛЕДИЕ <span>ДРАКОНОВ</span></div>
+  <div class="logo">ЛЕГЕНДА: НАСЛЕДИЕ <span>ДРАКОНОВ</span></div>
   <div class="pill">🪙 <span id="coins">0</span></div>
   <div class="pill" id="shardPill" style="display:none">✨ <span id="shards">0</span></div>
   <div class="pill">🔥 <span id="streak">0</span></div>
@@ -284,7 +284,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 <div id="subCard" style="margin:10px 0 0;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#1b2a4a,#2a1b3d);border:1px solid #3a4a7a">
  <div style="display:flex;align-items:center;gap:10px">
   <div style="flex:1">
-   <div style="font-weight:800;font-size:15px">📢 Подпишись на @podtekst_game</div>
+   <div style="font-weight:800;font-size:15px">📢 Подпишись на канал «Наследие Драконов»</div>
    <div style="font-size:12px;color:#9fb6d4;margin-top:2px">За подписку — <b style="color:#ffd76a">+50 🪙</b> и новые челленджи первыми</div>
   </div>
   <button id="subBtn" style="padding:9px 14px;border-radius:12px;border:0;background:#2ea6ff;color:#fff;font-weight:700;cursor:pointer">Подписаться</button>
@@ -349,7 +349,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
 <section class="view" id="v-cards">
  <div class="card" style="margin-bottom:10px">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-   <div style="font-weight:800">🃏 Коллекция подтекстов</div>
+   <div style="font-weight:800">🃏 Коллекция фраз Драконов</div>
    <span id="cardsCount" style="font-size:13px;color:#9c7bff">0 карт</span>
   </div>
   <div id="cardsRar" style="font-size:13px;color:#9fb6d4;margin-bottom:9px"></div>
@@ -516,7 +516,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   </div>
   <div class="small" style="margin-top:6px" id="adNote">До 5 просмотров в день.</div>
   <div id="houseAd" style="margin-top:12px;cursor:pointer;position:relative;border-radius:14px;overflow:hidden;border:1px solid #3a2a55;background:#120a22;display:none">
-   <img id="houseAdImg" src="house-ad.jpg" alt="Угадай подтекст" style="width:100%;display:block">
+   <img id="houseAdImg" src="house-ad.jpg" alt="Угадай фразу Драконов" style="width:100%;display:block">
    <div style="position:absolute;left:0;right:0;bottom:0;padding:9px 11px;background:linear-gradient(transparent,rgba(10,4,22,.94));font-size:12px;color:#ffe9a8;font-weight:700">Нажми — получи +50 🪙 за регистрацию Mira</div>
   </div>
   <div class="small" style="margin-top:6px" id="houseAdNote">Пока нет рекламодателей — на этом месте наша карточка. Подключи Mira, вернись, и бонус начислится сам.</div>
@@ -553,7 +553,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   <div class="row" style="gap:8px;margin-top:10px">
    <button class="pri" id="lbShare" style="flex:1">📤 Поделиться результатом</button>
   </div>
-  <div class="small" style="margin-top:6px" id="lbNote">Публикация в @podtekst_game даёт +15 очков активности и +15 🪙.</div>
+  <div class="small" style="margin-top:6px" id="lbNote">Публикация в канале даёт +15 очков активности и +15 🪙.</div>
  </div>
 </section>
 
@@ -706,7 +706,7 @@ function AD_SRC_Q(){
       "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto";
     box.innerHTML='<div style="max-width:430px;text-align:center;color:#eaf2ff">'+
       '<div style="font-size:52px;margin-bottom:8px">🔒</div>'+
-      '<div style="font-size:23px;font-weight:800;margin-bottom:10px">НАСЛЕДИЕ ДРАКОНОВ</div>'+
+      '<div style="font-size:20px;font-weight:800;margin-bottom:10px">ЛЕГЕНДА: НАСЛЕДИЕ ДРАКОНОВ</div>'+
       '<div style="font-size:14px;line-height:1.55;color:#9fb6d4;margin-bottom:18px">'+
       'Игра открыта для подписчиков канала. Подпишись — и играй:<br>'+
       '<b style="color:#ffd76a">+50 🪙</b> бонусом, новые челленджи первыми, '+
@@ -2679,7 +2679,7 @@ try{checkPromoReturn();}catch(e){}
     rng=Math.random;grid=makeBoard();comboUI(0);upd();render();
     document.getElementById("m3hint").textContent="Собери фонари — 10 огней и бонус!";
     startFrost();
-    setTimeout(()=>slate("🏮 НАСЛЕДИЕ ДРАКОНОВ v4 · ДВОР ФЭО"),400);
+    setTimeout(()=>slate("🏮 ЛЕГЕНДА: НАСЛЕДИЕ ДРАКОНОВ v4 · ДВОР ФЭО"),400);
     /* Подтягиваем сохранённый уровень с сервера — только после сборки доски,
        иначе инициализация затирала бы пришедший прогресс. */
     loadM3Memory(true).then(function(ok){
@@ -2730,7 +2730,7 @@ $("ts").textContent="v3.4";
     var s=subStatus(); if(s){s.style.display="block"; s.innerHTML=(j.reward?("Начислено <b style='color:#ffd76a'>+"+j.reward+" 🪙</b> — зачислено в кошелёк."):"Подписка подтверждена, бонус уже получен.");}
     if(j.coins&&typeof j.coins==="number"){S.coins=j.coins; try{paint();}catch(e){}}
    } else {
-    var s2=subStatus(); if(s2){s2.style.display="block"; s2.textContent="Подпишись на канал @podtekst_game и нажми «Проверить» — бонус придёт сразу.";}
+    var s2=subStatus(); if(s2){s2.style.display="block"; s2.textContent="Подпишись на канал и нажми «Проверить» — бонус придёт сразу.";}
    }
   }catch(e){}
  }
