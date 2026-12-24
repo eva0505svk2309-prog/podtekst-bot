@@ -9,7 +9,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.types import BufferedInputFile
 
 BOT_TOKEN  = os.environ["BOT_TOKEN"]
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://podtekst-mz6thc2z.agent.mira.tg").rstrip("/")
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://ds.domstareishin.ru/app").rstrip("/")
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "podtekst_game_bot")
 
 # Принудительное обновление Mini App: меняем версию при каждом деплое,
@@ -93,7 +93,7 @@ def mira_link(text):
 PROMO_TITLE = "🤖 Mira — ИИ, который тебя понимает"
 PROMO_TEXT  = ("Mira — твой персональный ИИ в Telegram: отвечает на вопросы, "
                "пишет тексты, разбирает фото и помогает с проектами. "
-               "Поставь её рядом с ПОДТЕКСТОМ — и подтексты будут разгадываться вдвое быстрее.")
+               "Поставь её рядом с игрой — и тайны будут разгадываться вдвое быстрее.")
 def html_escape(s: str) -> str:
     """Экранирует спецсимволы HTML — иначе имя игрока ломает разметку."""
     return (str(s).replace("&", "&amp;").replace("<", "&lt;")
@@ -186,7 +186,7 @@ AFF_LINKS = {
 }
 # ID чата, где бот принимает промпты на генерацию. Задаётся переменной
 # окружения: создать группу может только аккаунт человека, бот — не может.
-GEN_CHAT_ID = os.environ.get("GEN_CHAT_ID", "").strip() or "-1005947105579"  # чат «ПОДТЕКСТ · Генератор»
+GEN_CHAT_ID = os.environ.get("GEN_CHAT_ID", "").strip() or "-1005947105579"  # чат «Наследие Драконов · Генератор»
 # Прокачка стадии питомца — только за Telegram Stars.
 # Бесплатный путь (XP) медленный: без оплаты питомец растёт сам, и это
 # главная фишка — никто не платит, но никто и не торопится.
@@ -301,7 +301,7 @@ SHARD_TIERS = {
     # Платящий (бустер/пакеты) и премиум получают осколки из событий.
     "free":    (0.0,  0.0,  0.05, 20),   # ничего не вложил: только реклама
     "payer":   (0.20, 0.0,  1.00, 60),   # вложился в бустер/пакеты
-    "premium": (0.30, 0.0,  1.50, 100),  # активна подписка ПОДТЕКСТ+
+    "premium": (0.30, 0.0,  1.50, 100),  # активна подписка НАСЛЕДИЕ+
 }
 SHARD_DAY_CAP_FREE = 12       # единиц (десятых звезды) в сутки
 SHARD_ROLL_EXP = 2.0          # было 1.6 -> куски стали меньше
@@ -368,7 +368,7 @@ GRAM_FLOOR_URL = ("https://raw.githubusercontent.com/Atlannn/telegram-gifts-floo
                    "main/data/latest.json")
 GRAM_FLOOR_TTL = 6 * 3600
 
-# ============ ПОДПИСКА ПОДТЕКСТ+ ============
+# ============ ПОДПИСКА НАСЛЕДИЕ+ ============
 # Регулярная подписка за Telegram Stars (Bot API 8.0+). Это основной
 # предсказуемый доход: разовая покупка зависит от настроения игрока,
 # подписка платит каждый месяц.
@@ -381,13 +381,13 @@ SUBSCRIPTION_TIERS = {
     # Обещаем только то, что реально начисляется. Лишние «жизни в неделю»
     # и «бустеры в месяц» убраны: показ невыполнимого бонуса — это отзывы,
     # а не выручка.
-    "sub_plus": (100, "ПОДТЕКСТ+",
+    "sub_plus": (100, "НАСЛЕДИЕ+",
                  "Без рекламы, +5 осколков в день, приоритет в конкурсе",
                  {"noads": True, "shards_day": 5}),
-    "sub_pro": (250, "ПОДТЕКСТ+ ПРО",
+    "sub_pro": (250, "НАСЛЕДИЕ+ ПРО",
                 "Всё из PLUS: +15 осколков в день, +1 жизнь в неделю",
                 {"noads": True, "shards_day": 15, "lives_week": 1}),
-    "sub_max": (500, "ПОДТЕКСТ+ МАКС",
+    "sub_max": (500, "НАСЛЕДИЕ+ МАКС",
                 "Всё из ПРО: +40 осколков в день, 3 жизни в неделю",
                 {"noads": True, "shards_day": 40, "lives_week": 3}),
 }
@@ -969,7 +969,7 @@ async def start(message: types.Message):
                 except Exception as e:
                     logging.warning("pending_src failed: %s", e)
         await message.answer(
-            "<b>ПОДТЕКСТ</b>\n\nОн сказал «ок» — а что он имел в виду на самом деле?\n\n"
+            "<b>ЛЕГЕНДА: НАСЛЕДИЕ ДРАКОНОВ</b>\n\nОн сказал «ок» — а что он имел в виду на самом деле?\n\n"
             "Квиз с подтекстом · Три в ряд · Челлендж дня у всех одинаковый.\n\n"
             f"📢 <b>Подпишись на канал</b> — новые челленджи первыми и "
             f"<b>+{SUB_REWARD} 🪙</b> на кошелёк.\n"
@@ -1036,7 +1036,7 @@ async def start(message: types.Message):
         except Exception as e:
             logging.warning("referral star failed: %s", e)
     await message.answer(
-        "<b>ПОДТЕКСТ</b>\n\nОн сказал «ок» — а что он имел в виду на самом деле?\n\n"
+        "<b>ЛЕГЕНДА: НАСЛЕДИЕ ДРАКОНОВ</b>\n\nОн сказал «ок» — а что он имел в виду на самом деле?\n\n"
         "Квиз с подтекстом · Три в ряд · Челлендж дня у всех одинаковый.\n\n"
         "Играй — и не тормози.\n\n"
         f"📢 <b>Подпишись на канал</b> — новые челленджи первыми и "
@@ -1227,7 +1227,7 @@ async def send_invoice(chat_id: int, payload: str, user_id=None):
         except Exception:
             pass
     await bot.send_invoice(chat_id=chat_id, title=title,
-        description="ПОДТЕКСТ — покупка в игре (Telegram Stars)",
+        description="Наследие Драконов — покупка в игре (Telegram Stars)",
         payload=payload, provider_token="", currency="XTR",
         prices=[LabeledPrice(label=title, amount=amount)])
 
@@ -1235,7 +1235,7 @@ async def send_invoice(chat_id: int, payload: str, user_id=None):
 @dp.message(Command("paysupport"))
 async def paysupport(message: types.Message):
     await message.answer(
-        "Проблемы с оплатой в ПОДТЕКСТ? Напишите сюда: @mira_support_team\n"
+        "Проблемы с оплатой в игре? Напишите сюда: @mira_support_team\n"
         "Telegram не помогает с покупками внутри ботов — решаем мы.")
 
 @dp.message(Command("testpay"))
@@ -1361,10 +1361,10 @@ async def paid(message: types.Message):
 
 @dp.message(Command("sub"))
 async def sub_cmd(message: types.Message):
-    """Тарифы подписки ПОДТЕКСТ+."""
+    """Тарифы подписки НАСЛЕДИЕ+."""
     acc = load_store().get(str(message.from_user.id), {})
     st = sub_state(acc)
-    lines = ["ПОДТЕКСТ+ — подписка за Telegram Stars.",
+    lines = ["НАСЛЕДИЕ+ — подписка за Telegram Stars.",
              "Одна подписка заменяет разовые покупки: осколки капают каждый день.",
              ""]
     if st["active"]:
@@ -2408,7 +2408,7 @@ async def api_fall_boost(request):
 
 
 async def api_sub_buy(request):
-    """Покупка подписки ПОДТЕКСТ+ за Stars — отправляем инвойс бота."""
+    """Покупка подписки НАСЛЕДИЕ+ за Stars — отправляем инвойс бота."""
     try:
         body = await request.json()
     except Exception:
@@ -2433,13 +2433,13 @@ TERMS_TEXT = {
     "version": TERMS_VERSION,
     "updated": "2026-11-28",
     "sections": [
-        {"title": "1. Что такое ПОДТЕКСТ",
+        {"title": "1. Что такое «Наследие Драконов»",
          "body": "Это бесплатная игра-викторина в Telegram. Игровые предметы (монеты, осколки, "
                  "питомец, карточки) не имеют реальной денежной стоимости и не могут быть "
                  "обменяны на деньги вне игры. За реальные Telegram Stars в игре "
                  "приобретаются: пакет «Звездопад+», мгновенная прокачка стадии питомца, "
                  "билеты в розыгрыш, пакеты монет, жизни, вечное отключение "
-                 "рекламы и подписка ПОДТЕКСТ+."},
+                 "рекламы и подписка НАСЛЕДИЕ+."},
         {"title": "2. Покупки в Telegram Stars",
          "body": "Все покупки совершаются через официальный платёж Telegram Stars. "
                  "Транзакции необратимы: возврат Stars через Telegram не предусмотрен, "
@@ -3661,7 +3661,7 @@ async def api_ad_reward(request):
 async def _vpn_member(uid):
     """Подписан ли игрок на каналы VPN-сервиса.
 
-    Бот ПОДТЕКСТ не состоит в VPN-каналах, поэтому проверяем через админ-эндпоинт VPN-бота.
+    Бот игры не состоит в VPN-каналах, поэтому проверяем через админ-эндпоинт VPN-бота.
     """
     if not VPN_ADMIN_TOKEN:
         return False
@@ -3911,7 +3911,7 @@ async def api_share_score(request):
                     "ts": int(time.time())})
     del shares[:-200]
     save_store(d)
-    txt = (f"🔥 <b>Рекорд в ПОДТЕКСТЕ</b>\n\n"
+    txt = (f"🔥 <b>Рекорд в «Наследие Драконов»</b>\n\n"
            f"Серия в квизе: <b>{streak}</b> подряд · заходов: <b>{days}</b> дней\n\n"
            f"А сколько подтекстов разгадаешь ты?\n"
            f"Играть: <a href=\"https://t.me/{BOT_USERNAME}\">@podtekst_game_bot</a>\n\n"
@@ -3919,7 +3919,7 @@ async def api_share_score(request):
     # Реферальная ссылка приглашённого. Раньше шаринг отдавал ?start=src_share
     # без payload — приглашённый НЕ засчитывался, виральный цикл был разорван.
     ref_link = f"https://t.me/{BOT_USERNAME}?start=ref{uid}"
-    share_text = (f"Я набрал {streak} подряд в ПОДТЕКСТЕ — угадываю скрытый смысл "
+    share_text = (f"Я набрал {streak} подряд в «Наследие Драконов» — угадываю скрытый смысл "
                   f"в обычных фразах. Сыграй так же: {ref_link}")
     try:
         await bot.send_message(CHAT_ID, txt, parse_mode="HTML",
@@ -4304,7 +4304,7 @@ async def api_cards(request):
 
 
 # ============================================================
-# ПРИЗОВОЙ КОНКУРС «ПОДТЕКСТ» — бесплатный вход + платный вход
+# ПРИЗОВОЙ КОНКУРС «Наследие Драконов» — бесплатный вход + платный вход
 # ============================================================
 # Идея: игрок копит очки активности (квиз, match-3, серия дней,
 # рефералка) и обменивает их на БИЛЕТЫ в розыгрыш.
@@ -4481,7 +4481,7 @@ async def giveprize(message: types.Message):
     save_store(d)
 
     gift_res = await send_prize_gift(target)
-    msg = (f"\U0001F381 Поздравляем! Ты выиграл в конкурсе ПОДТЕКСТ.\n\n"
+    msg = (f"\U0001F381 Поздравляем! Ты выиграл в конкурсе «Наследие Драконов».\n\n"
            f"Твой подарок: {gift_res}\n"
            f"Плюс в игре: +{CONTEST_PRIZE['coins']} 🪙, +{CONTEST_PRIZE['lives']} 💗 жизни, "
            "без рекламы навсегда.\n\n"
@@ -5100,7 +5100,7 @@ async def _send_invite_to_friend(friend_username, code, host_name):
     """Написать другу приглашение от имени бота."""
     link = f"https://t.me/{BOT_USERNAME}?start=duel_{code}"
     text = ("\U0001F94D <b>Вызов в дуэль!</b>\n\n"
-            f"{host_name} вызывает тебя сыграть в ПОДТЕКСТ на равных.\n"
+            f"{host_name} вызывает тебя сыграть в «Наследие Драконов» на равных.\n"
             "5 вопросов, кто больше угадает подтекстов — тот победил.\n\n"
             f"\U0001F3AE <a href=\"{link}\">Принять вызов</a>")
     try:
@@ -5221,7 +5221,7 @@ def build_app(include_webhook=False):
 
 
 COMMANDS = [
-    types.BotCommand(command="start", description="Играть в ПОДТЕКСТ"),
+    types.BotCommand(command="start", description="Играть в «Наследие Драконов»"),
     types.BotCommand(command="buy", description="Купить монеты за Stars"),
     types.BotCommand(command="stars", description="Цены на монеты и бонусы"),
     types.BotCommand(command="referral", description="Ссылка для друзей"),
@@ -5284,7 +5284,7 @@ DAILY_POSTS = [
       "\"Я просто говорю, не обращай внимания\"",
       "\"Я просто говорю. И это неправда\""],
      "Третье. Классика: «просто говорю» = «говорю намеками».",
-     "Хотите больше таких фраз? Играйте в ПОДТЕКСТ — каждый день новые."),
+     "Хотите больше таких фраз? Играйте в «Наследие Драконов» — каждый день новые."),
 ]
 
 # Дополняем пул постов из quiz_pack (если модуль загрузился выше).
