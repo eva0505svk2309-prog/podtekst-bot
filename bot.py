@@ -5270,7 +5270,8 @@ def build_app(include_webhook=False):
     # все <img src="house-ad.jpg"> давали 404 и рекламные блоки были пустыми.
     _here = os.path.dirname(os.path.abspath(__file__))
     for _fname in ("house-ad.jpg", "ad-fallback.jpg", "ad-hot.png",
-                   "ad-bums.jpg", "ad-notwise.jpg", "emblem.png"):
+                   "ad-bums.jpg", "ad-notwise.jpg", "emblem.png",
+                   "banner_vestniki.gif"):
         _p = os.path.join(_here, _fname)
         if os.path.exists(_p):
             app.router.add_get("/" + _fname,
