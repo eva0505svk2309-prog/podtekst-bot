@@ -1811,7 +1811,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  b.classList.add('on');
  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
  $('v-'+b.dataset.v).classList.add('on');
- if(b.dataset.v==='m3' && (!grid || !grid.length)){ try{ startLevel(); }catch(e){} }
+ if(b.dataset.v==='m3'){ try{ ensureM3Ready(); }catch(e){} }
  if(b.dataset.v==='profile'){ m3Api("profile").then(()=>renderProfile()); registerVisit(); try{initReferral();}catch(e){} try{initContest();}catch(e){} loadBP(); try{loadLeaderboard();}catch(e){} }
  if(b.dataset.v==='cards'){ loadCards(); loadTourney(); }
  if(b.dataset.v==='stars'){ loadStars(); try{loadSub();}catch(e){} try{loadFreeze();}catch(e){} }
@@ -2230,7 +2230,26 @@ function endLevel(won){
   save();renderProfile();
  }
 }
-function startLevel(){m3.plays=(m3.plays||0)+1;if(S.lives<=0){document.getElementById("m3hint").textContent="Жизни кончились — посмотри рекламу в боте";return}
+/* Поле могло остаться пустым: либо уровень не стартовал, либо grid уже был,
+   но доска не отрисована. ensureM3Ready гарантирует, что на вкладке всегда
+   есть готовая сетка — иначе игрок видит пустой экран без объяснения. */
+function m3BoardDrawn(){
+ var bd=document.getElementById("board");
+ return !!(bd && bd.children && bd.children.length && grid && grid.length);
+}
+function ensureM3Ready(){
+ if(m3BoardDrawn()){ try{ render(); upd(); }catch(e){} return; }
+ startLevel();
+}
+function startLevel(){m3.plays=(m3.plays||0)+1;
+ if(S.lives<=0){
+  /* Жизни кончились — но поле всё равно показываем, чтобы игрок не смотрел
+     на пустой экран. Жизнь при этом не списывается. */
+  var hint0=document.getElementById("m3hint");
+  if(hint0)hint0.textContent="Жизни кончились — посмотри рекламу в боте. Пока поле доступно для тренировки.";
+  try{ levelSetup(); }catch(e){}
+  return;
+ }
  S.lives--;save();levelSetup()}
 function restartLevel(){levelSetup();document.getElementById("m3hint").textContent="Уровень перезапущен — жизни не списаны";}
 document.getElementById("mMove").onclick=()=>{if(!spendCoins(50))return;moves+=5;save();upd()};
