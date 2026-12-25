@@ -2703,13 +2703,21 @@ QUIZ_BANK = [{"q": "Он написал «ок» в 23:41. Это значит�
 
 # Вопросы «Наследия Драконов» добавляются ПОСЛЕ определения QUIZ_BANK,
 # иначе NameError при импорте и деплой падает.
-QUIZ_BANK = QUIZ_BANK + ND_QUESTIONS
+# Слой лора «Наследия Драконов» лежит отдельным модулем nd_lore.py:
+# вопросы по канонам мира Фэо (Шеара, Сокровищница, два Дракона, Орда Хаоса).
+try:
+    from nd_lore import ND_LORE_QUESTIONS, ND_CHAPTERS
+except Exception as _nl_e:  # noqa: BLE001
+    ND_LORE_QUESTIONS = []
+    ND_CHAPTERS = []
+    logging.warning("nd_lore not loaded: %s", _nl_e)
+QUIZ_BANK = QUIZ_BANK + ND_QUESTIONS + ND_LORE_QUESTIONS
 
 # Смещение банка «Наследие Драконов» фиксируем ЗДЕСЬ, а не вычисляем от len(QUIZ_BANK)
 # позже: дальше банк дополняется пакетами (quiz_pack), и вычисление
 # «len(QUIZ_BANK) - len(ND_QUESTIONS)» указывало уже не на вопросы «Наследия Драконов»
 # вопросы «Наследия Драконов», а на хвост банка.
-ND_OFFSET = len(QUIZ_BANK) - len(ND_QUESTIONS)
+ND_OFFSET = len(QUIZ_BANK) - len(ND_QUESTIONS) - len(ND_LORE_QUESTIONS)
 ND_END = len(QUIZ_BANK)
 
 # Расширенные пули лежат отдельным модулем: bot.py и так уже большой,
