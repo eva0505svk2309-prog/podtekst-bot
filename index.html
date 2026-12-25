@@ -267,6 +267,19 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   <div class="pill">💗 <span id="lives">5</span></div>
 </header>
 
+
+<div class="tabs tabwrap">
+  <button data-v="home" class="on">🏠 Главная</button>
+  <button data-v="quiz">🎯 Квиз<span class="nyflag">NEW</span></button>
+  <button data-v="m3">🧩 Три в ряд</button>
+  <button data-v="day">🏆 День</button>
+  <button data-v="profile">👤 Профиль</button>
+</div>
+
+
+<!-- HOME -->
+<section class="view on" id="v-home">
+ <div class="card" style="padding:0;overflow:hidden;border:none;background:none">
 <div id="legendBanner" style="margin:0 0 10px;padding:14px 16px;border-radius:18px;position:relative;overflow:hidden;
   background:linear-gradient(135deg,#2b0f3d 0%,#5a1330 45%,#8a1a1a 100%);
   border:1px solid rgba(255,215,106,.35);box-shadow:0 8px 26px rgba(0,0,0,.45)">
@@ -280,12 +293,34 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
   </div>
  </div>
 </div>
-<div class="tabs tabwrap">
-  <button data-v="quiz" class="on">🎯 Квиз<span class="nyflag">NEW</span></button>
-  <button data-v="m3">🧩 Три в ряд</button>
-  <button data-v="day">🏆 День</button>
-  <button data-v="profile">👤 Профиль</button>
-</div>
+  <div style="text-align:center;margin:2px 0 4px">
+   <div style="font-weight:900;font-size:18px;color:#ffd76a;letter-spacing:.4px">ЛЕГЕНДА: НАСЛЕДИЕ ДРАКОНОВ</div>
+   <div style="font-size:12px;color:#9fb6d4;margin-top:4px">Выбери, куда идём: квиз, «Три в ряд», челлендж дня или профиль</div>
+  </div>
+  <div id="homeGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px">
+   <button class="homeTile" data-go="quiz" style="padding:16px 10px;border-radius:16px;border:1px solid #3a4a7a;background:linear-gradient(160deg,#1d2f52,#111c33);color:#f4ecff;font-weight:800;font-size:14px;cursor:pointer">
+    <div style="font-size:34px;line-height:1.1">🎯</div>
+    <div style="margin-top:6px">Квиз</div>
+    <div style="font-size:11px;color:#9fb6d4;font-weight:600;margin-top:2px">Вопросы из мира Фэо</div>
+   </button>
+   <button class="homeTile" data-go="m3" style="padding:16px 10px;border-radius:16px;border:1px solid #3a4a7a;background:linear-gradient(160deg,#1d2f52,#111c33);color:#f4ecff;font-weight:800;font-size:14px;cursor:pointer">
+    <div style="font-size:34px;line-height:1.1">🧩</div>
+    <div style="margin-top:6px">Три в ряд</div>
+    <div style="font-size:11px;color:#9fb6d4;font-weight:600;margin-top:2px">300 уровней</div>
+   </button>
+   <button class="homeTile" data-go="day" style="padding:16px 10px;border-radius:16px;border:1px solid #3a4a7a;background:linear-gradient(160deg,#1d2f52,#111c33);color:#f4ecff;font-weight:800;font-size:14px;cursor:pointer">
+    <div style="font-size:34px;line-height:1.1">🏆</div>
+    <div style="margin-top:6px">Челлендж дня</div>
+    <div style="font-size:11px;color:#9fb6d4;font-weight:600;margin-top:2px">Одинаковая доска у всех</div>
+   </button>
+   <button class="homeTile" data-go="profile" style="padding:16px 10px;border-radius:16px;border:1px solid #3a4a7a;background:linear-gradient(160deg,#1d2f52,#111c33);color:#f4ecff;font-weight:800;font-size:14px;cursor:pointer">
+    <div style="font-size:34px;line-height:1.1">👤</div>
+    <div style="margin-top:6px">Профиль</div>
+    <div style="font-size:11px;color:#9fb6d4;font-weight:600;margin-top:2px">Коллекция и награды</div>
+   </button>
+  </div>
+ </div>
+</section>
 
 <!-- QUIZ -->
 
@@ -300,7 +335,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
  </div>
  <div id="subStatus" style="font-size:12px;color:#9fb6d4;margin-top:6px;display:none"></div>
 </div>
-<section class="view on" id="v-quiz">
+<section class="view" id="v-quiz">
  <div class="card">
   <div id="q">Загрузка…</div>
   <div id="opts"></div>
@@ -322,6 +357,7 @@ button.pri{background:linear-gradient(135deg,#ff4d8d,#a86bff);border-color:trans
  <div class="card">
   <div class="m3hud">
    <div class="m3stat"><b id="m3lvl">1</b><span>уровень</span></div>
+   <div class="m3stat" style="min-width:44%"><b id="m3chap" style="font-size:13px">Сокровищница Шеары</b><span>глава</span></div>
    <div class="m3stat big"><b id="score">0</b><span>очки</span></div>
    <div class="m3stat"><b id="moves">20</b><span>ходы</span></div>
   </div>
@@ -1806,6 +1842,13 @@ $("starsTermsBtn").onclick=function(){
 if(!TERMS_LOADED) loadTerms();
 
 /* ---------- tabs ---------- */
+function gotoView(v){
+ const btn=document.querySelector('.tabs button[data-v="'+v+'"]');
+ if(btn&&btn.onclick)btn.onclick();
+}
+document.querySelectorAll('.homeTile').forEach(t=>{
+ t.onclick=()=>{ try{gotoView(t.dataset.go);}catch(e){} };
+});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
  b.classList.add('on');
@@ -1952,6 +1995,10 @@ function generatedLevel(lv){
  Object.keys(need).forEach(k=>need[k]=Math.max(1,Math.round(need[k]*mult)));
  return {t:Math.min(6,4+Math.floor((lv-1)/75)),shape:base.shape||"full",blk:Math.min(8,(base.blk||0)+Math.floor(chapter/6)+(boss?1:0)),moves:Math.max(26,Math.min(56,(base.moves||30)+Math.floor(chapter/3)-(rest?0:-2))),goal:Math.round((base.goal||1600)*mult),need:need};
 }
+/* Названия глав «Три в ряд» — по 30 уровней на главу, 10 глав (300 уровней).
+   Порядок совпадает с ND_CHAPTERS в nd_lore.py на сервере. */
+const ND_CHAPTERS=['Сокровищница Шеары','Два Дракона','Искра небесного пламени','Орда Хаоса','Гонки Валтреи','Рудники Руменгильда','Флаундины и переправы','Жребий дракона','Заветный','Книга дракона'];
+function m3Chapter(lv){var c=Math.floor((Math.max(1,parseInt(lv||1,10))-1)/30);return ND_CHAPTERS[Math.min(ND_CHAPTERS.length-1,c)]||'';}
 const M3_TOTAL_LEVELS=300;
 let needProg={type:{},blocks:0,lamps:0};
 function needReset(){needProg={type:{},blocks:0,lamps:0};}
@@ -1964,8 +2011,11 @@ function needSatisfied(){
  return true;
 }
 let curCfg=null,curCols=null,blkLeft=0;
-function ensureCfg(lv){curCfg=lvlCfg(lv||1);curCols=shapeCols(curCfg.shape);return curCfg}
-function lvlCfg(lv){lv=Math.max(1,Math.min(M3_TOTAL_LEVELS,parseInt(lv||1,10)));return ensureCfg(lv<=M3_LEVELS.length?M3_LEVELS[lv-1]:generatedLevel(lv));}
+function ensureCfg(cfg){if(cfg===null||cfg===undefined){curCfg=lvlCfg(1);}
+ else if(typeof cfg==="object"){curCfg=cfg;}
+ else {curCfg=lvlCfg(cfg);}
+ curCols=shapeCols(curCfg&&curCfg.shape);return curCfg}
+function lvlCfg(lv){lv=Math.max(1,Math.min(M3_TOTAL_LEVELS,parseInt(lv||1,10)||1));return ensureCfg(lv<=M3_LEVELS.length?M3_LEVELS[lv-1]:generatedLevel(lv));}
 function lvlTypeCount(lv){return lvlCfg(lv).t}
 function shapeCols(shape){var cols=[];for(var c=0;c<N;c++){var rows=[];for(var r=0;r<N;r++){
  var ok=true;if(shape==="diamond"){ok=(Math.abs(r-(N-1)/2)+Math.abs(c-(N-1)/2))<=3.6;}
@@ -2203,7 +2253,8 @@ function gravity(){var tc=lvlTypeCount(m3.lvl||1);
   for(var j=w;j>=0;j--){var r2=rows[j];grid[r2][c]=rnd(tc)}}}
 
 function upd(){document.getElementById("moves").textContent=moves;
- try{if(typeof m3!=="undefined"&&m3){var e=document.getElementById("m3lvl");if(e)e.textContent=(m3.lvl||1);}}catch(e){}
+ try{if(typeof m3!=="undefined"&&m3){var e=document.getElementById("m3lvl");if(e)e.textContent=(m3.lvl||1);
+  var ch=document.getElementById("m3chap");if(ch)ch.textContent=m3Chapter(m3.lvl||1);}}catch(e){}
  var nd=(curCfg&&curCfg.need)||{},needTxt="";
  if(nd.type)needTxt+=" · 🎁 "+needTypeBest()+"/"+nd.type;
  if(nd.blocks)needTxt+=" · 🧱 "+needProg.blocks+"/"+nd.blocks;
@@ -2632,7 +2683,8 @@ function dailyIdx(){const d=new Date();const k=d.getFullYear()*10000+(d.getMonth
 function drawDaily(){const r=dailyIdx();const w=$("dBoard");w.innerHTML="";
  const g=rngPick();g.forEach(t=>{const c=document.createElement("div");c.className="cell";c.textContent=t;w.appendChild(c)});
  $("dTitle").textContent="Челлендж дня 🏆";$("dText").textContent="Собери "+TYPES[r%TYPES.length]+" в ряд 3 раза. Одинаковая доска у всех."}
-function rngPick(){const r=dailyIdx();const out=[];for(let i=0;i<6;i++)out.push(TYPES[Math.floor(r()*TYPES.length)]);return out}
+function rngPick(){const d=new Date();const k=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+ const r=mulberry(k);const out=[];for(let i=0;i<6;i++)out.push(TYPES[Math.floor(r()*TYPES.length)]);return out}
 $("dStart").onclick=()=>{rng=seeded();score=0;ensureCfg(1);goal=800;moves=18;combo=0;sel=null;grid=makeBoard();upd();render();
  $("m3hint").textContent="Челлендж дня 🏆 — одинаковые задания у всех";document.querySelector('.tabs button[data-v=m3]').click()};
 /* Настоящий шеринг: пользователь сам выбирает чат/друга в Telegram.
