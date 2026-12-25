@@ -2175,6 +2175,31 @@ function render(pop){const bd=document.getElementById("board");if(!bd)return;bd.
   d.addEventListener("pointerup",onUp);d.addEventListener("pointercancel",onUp);
   bd.appendChild(d)}}
 
+/* ===== AUDIO (безопасные заглушки: файлов звука в репозитории нет,
+   поэтому функции всегда есть и никогда не роняют игровую логику) ===== */
+var auCtx=null;
+function auEnsure(){try{
+ if(auCtx)return auCtx;
+ var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return null;
+ auCtx=new AC();
+ return auCtx;}catch(e){return null;}}
+function auSfx(kind){try{
+ var ctx=auEnsure();if(!ctx)return;
+ if(ctx.state==="suspended"&&ctx.resume)ctx.resume();
+ var o=ctx.createOscillator(),g=ctx.createGain();
+ var f=(kind==="combo"?660:kind==="win"?880:kind==="lose"?180:kind==="match"?520:440);
+ o.type=(kind==="combo"||kind==="win")?"triangle":"sine";
+ o.frequency.value=f;
+ g.gain.setValueAtTime(0.0001,ctx.currentTime);
+ g.gain.exponentialRampToValueAtTime(kind==="lose"?0.06:0.09,ctx.currentTime+0.01);
+ g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.18);
+ o.connect(g);g.connect(ctx.destination);
+ o.start();o.stop(ctx.currentTime+0.2);
+}catch(e){}}
+function auMusicKind(k){try{auEnsure();}catch(e){}}
+function auSetIntensity(v){try{auEnsure();}catch(e){}}
+
 /* ===== INPUT (drag & drop, работает на touch и мыши) ===== */
 function showGhost(el,v){const g=document.getElementById("ghost");if(!g)return;g.classList.remove("hidden");
  g.textContent=tileEmoji(v);
@@ -2185,19 +2210,30 @@ function hideGhost(){const g=document.getElementById("ghost");if(g)g.classList.a
 /* Клетка под пальцем: ищем по координатам, а не по event.target —
    иначе при быстром движении палец успевает уйти с клетки. */
 function cellAt(x,y){
- const b=document.getElementById("board");if(!b)return null;
- const el=document.elementFromPoint?document.elementFromPoint(x,y):null;
- if(el&&el.dataset&&el.dataset.r!==undefined)return {r:+el.dataset.r,c:+el.dataset.c,el:el};
- /* запасной путь: пересчёт по координатам */
- const bd=b.getBoundingClientRect();
- const cols=b.children.length?Math.round(Math.sqrt(b.children.length)):N;
- const cw=b.children[0]?b.children[0].getBoundingClientRect().width:0;
- const ch=b.children[0]?b.children[0].getBoundingClientRect().height:0;
- if(!cw||!ch)return null;
- const c=Math.floor((x-bd.left)/cw), r=Math.floor((y-bd.top)/ch);
- if(r<0||r>=N||c<0||c>=N)return null;
- const el2=b.children[r*cols+c];
- return el2&&el2.dataset?{r:+el2.dataset.r,c:+el2.dataset.c,el:el2}:null;
+ /* Клетку определяем ЧИСТО ПО КООРДИНАТАМ: перебором реальных rect'ов детей доски.
+    Прежний путь через document.elementFromPoint на мобильном WebView (Telegram/Android)
+    возвращал не клетку — свайп молча терялся, фигуры не двигались. */
+ var b=document.getElementById("board");if(!b)return null;
+ var kids=b.children;
+ for(var i=0;i<kids.length;i++){
+  var el=kids[i];if(!el.dataset||el.dataset.r===undefined)continue;
+  var rc=el.getBoundingClientRect();
+  if(x>=rc.left&&x<=rc.right&&y>=rc.top&&y<=rc.bottom){
+   return {r:+el.dataset.r,c:+el.dataset.c,el:el};
+  }
+ }
+ /* запасной путь — арифметика по сетке */
+ var bd=b.getBoundingClientRect();
+ var cols=0;while(cols<kids.length){cols++;}
+ var colsN=N;
+ var cw=(bd.width-(colsN-1)*6-16)/colsN; /* padding 8px с каждой стороны, gap 6px */
+ if(cw<=0)cw=bd.width/colsN;
+ var c=Math.floor((x-bd.left-8+3)/ (cw+6));
+ var r=Math.floor((y-bd.top-8+3)/ (cw+6));
+ if(r<0||r>=N||c<0||c>=colsN)return null;
+ var el2=b.children[r*colsN+c];
+ if(el2&&el2.dataset&&el2.dataset.r!==undefined)return {r:+el2.dataset.r,c:+el2.dataset.c,el:el2};
+ return null;
 }
 
 function onDown(e){if(busy)return;const el=e.currentTarget;if(!el||!el.dataset)return;
@@ -2244,7 +2280,7 @@ function rectOf(r,c){var el=cellEl(r,c);return el?el.getBoundingClientRect():nul
 function animMove(el,dx,dy,dur){if(!el)return;el.style.transition="none";el.style.transform="translate("+dx+"px,"+dy+"px)";void el.offsetWidth;el.style.transition="transform "+(dur||200)+"ms cubic-bezier(.34,1.56,.64,1)";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.transform="translate(0,0)";});});}
 async function doSwap(r1,c1,r2,c2){if(busy)return;if(!isActive(r1,c1)||!isActive(r2,c2))return;if(isBlocker(grid[r1][c1])||isBlocker(grid[r2][c2])){shake();return}busy=true;const a=grid[r1][c1],b=grid[r2][c2];grid[r1][c1]=b;grid[r2][c2]=a;const specialSwap=isSpecial(a)||isSpecial(b);if(!specialSwap&&!findMatches(grid).size){grid[r1][c1]=a;grid[r2][c2]=b;busy=false;shake();return}moves--;sel=null;render();try{auSfx("swap")}catch(e){}try{tg.HapticFeedback.impactOccurred("light")}catch(e){}await sleep(150);try{if(specialSwap){let hit=new Set();specialBlast(grid[r2][c2],r2,c2,grid[r1][c1]).forEach(x=>hit.add(x));specialBlast(grid[r1][c1],r1,c1,grid[r2][c2]).forEach(x=>hit.add(x));await clearCells(hit,1);gravity();render();await sleep(140)}await resolve({r:r2,c:c2})}catch(e){try{console.error(e)}catch(_){}}finally{busy=false;if(moves<=0&&!needSatisfied())endLevel(false)}}
 async function clearCells(m,chain,keep){let gain=0,first=null;m.forEach(k=>{if(keep&&k===keep)return;let p=k.split(","),r=+p[0],c=+p[1],tv=grid[r][c];if(tv===-1||!isActive(r,c))return;if(!first)first={r:r,c:c};if(tv>=0&&tv<TYPES.length)needProg.type[tv]=(needProg.type[tv]||0)+1;grid[r][c]=-1;gain+=10*chain;burst(r,c,chain>1?"#ffd166":"#7ae7ff",chain>2?18:11);[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{let nr=r+d[0],nc=c+d[1];if(nr>=0&&nc>=0&&nr<N&&nc<N&&grid[nr][nc]===BLOCKER){grid[nr][nc]=-1;blkLeft=Math.max(0,blkLeft-1);needProg.blocks=(needProg.blocks||0)+1}})});score+=gain;if(first)floatScore(first.r,first.c,"+"+gain,chain>1?"#ffd166":"#fff");render(m);await sleep(170)}
-async function resolve(preferred){let chain=0;while(true){let m=findMatches(grid);if(!m.size)break;chain++;comboUI(chain);curMaxCombo=Math.max(curMaxCombo,chain);let made=specialFromRuns(grid,preferred),keep=made?made.r+","+made.c:null,expanded=new Set(m);Array.from(m).forEach(k=>{let p=k.split(","),r=+p[0],c=+p[1],v=grid[r][c];if(isSpecial(v))specialBlast(v,r,c,-1).forEach(x=>expanded.add(x))});if(chain>=2){banner(chain>=4?"СУПЕРКАСКАД ×"+chain:"КАСКАД ×"+chain);punchIn(220)}try{auSfx("combo")}catch(e){}auSetIntensity(Math.min(1,chain/4));if(chain>=3)fireworks();try{auSfx("match")}catch(e){}await clearCells(expanded,chain,keep);if(made){grid[made.r][made.c]=made.v;burst(made.r,made.c,"#ffd166",22)}gravity();render();await sleep(chain>2?120:150);preferred=null;garlandBonus()}comboUI(0);if(!hasMove(grid)){grid=makeBoard();banner("БЕСПЛАТНАЯ ПЕРЕТАСОВКА");render()}upd();queueSave();if(needSatisfied())endLevel(true)}
+async function resolve(preferred){let chain=0;while(true){let m=findMatches(grid);if(!m.size)break;chain++;comboUI(chain);curMaxCombo=Math.max(curMaxCombo,chain);let made=specialFromRuns(grid,preferred),keep=made?made.r+","+made.c:null,expanded=new Set(m);Array.from(m).forEach(k=>{let p=k.split(","),r=+p[0],c=+p[1],v=grid[r][c];if(isSpecial(v))specialBlast(v,r,c,-1).forEach(x=>expanded.add(x))});if(chain>=2){banner(chain>=4?"СУПЕРКАСКАД ×"+chain:"КАСКАД ×"+chain);punchIn(220)}try{auSfx("combo")}catch(e){}try{auSetIntensity(Math.min(1,chain/4))}catch(e){}if(chain>=3)fireworks();try{auSfx("match")}catch(e){}await clearCells(expanded,chain,keep);if(made){grid[made.r][made.c]=made.v;burst(made.r,made.c,"#ffd166",22)}gravity();render();await sleep(chain>2?120:150);preferred=null;garlandBonus()}comboUI(0);if(!hasMove(grid)){grid=makeBoard();banner("БЕСПЛАТНАЯ ПЕРЕТАСОВКА");render()}upd();queueSave();if(needSatisfied())endLevel(true)}
 
 /* ===== GRAVITY with new-year fall ===== */
 function gravity(){var tc=lvlTypeCount(m3.lvl||1);
